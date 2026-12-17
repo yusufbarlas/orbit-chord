@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Orbit Chord</title>
+<meta name="theme-color" content="#06020f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* ===== Genel ===== */
+html,body{margin:0;height:100%;background:#06020f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#fff}
+#wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background:#06020f}
+canvas{display:block;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+
+/* ===== Katmanlar ===== */
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8em;opacity:0;pointer-events:none;transition:opacity .25s ease-out;text-align:center;padding:1.4em}
+.ov.on{opacity:1;pointer-events:auto}
+.dim{background:radial-gradient(circle at 50% 45%,rgba(25,0,45,.65),rgba(3,0,10,.92))}
+.logo{font-weight:900;font-size:4.1em;line-height:.88;background:linear-gradient(180deg,#fff 10%,#7df9ff 55%,#ff5ce1);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 .25em rgba(125,249,255,.55))}
+.studio{font-size:.8em;letter-spacing:.45em;opacity:.75;margin-bottom:.8em}
+.tag{font-size:.85em;opacity:.7;margin-top:-.6em;margin-bottom:.6em}
+.title{font-weight:900;font-size:2.2em;line-height:1.05}
+.sub{opacity:.82}
+.pill{font-weight:800;color:#ffe08a;background:rgba(255,210,90,.1);border:1px solid rgba(255,210,90,.4);border-radius:999px;padding:.35em 1em}
+.row{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center}
+.btn{font-weight:800;font-size:1em;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.3);border-radius:999px;padding:.75em 1.3em;min-height:44px;position:relative}
+.btn:active{transform:scale(.95)}
+.btn.big{font-size:1.35em;padding:.85em 2em;border-color:#7df9ff;background:rgba(125,249,255,.13);box-shadow:0 0 1.1em rgba(125,249,255,.5),inset 0 0 .8em rgba(125,249,255,.25)}
+.btn.ad{border-color:#ffd25a;color:#ffeab0;font-size:.9em;box-shadow:0 0 .8em rgba(255,210,90,.3)}
+.btn.ghost{border-color:transparent;background:none;opacity:.7;font-size:.9em}
+.btn.sm{font-size:.85em;padding:.6em 1em}
+.badge{position:absolute;top:-.6em;right:-.4em;background:#ffd25a;color:#000;font-size:.7em;font-weight:900;border-radius:999px;padding:.15em .5em}
+.hint{font-size:.8em;opacity:.6;line-height:1.45;margin-top:.6em}
+
+/* ===== Güçlendirici çubuğu ===== */
+#boost{position:absolute;left:0;right:0;bottom:1.2em;display:none;justify-content:space-between;padding:0 1.2em;pointer-events:none}
+#boost.on{display:flex}
+#boost button{pointer-events:auto;width:3.6em;height:3.6em;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.95em;font-weight:800;gap:.1em}
+#boost button.arm{border-color:#7df9ff;box-shadow:0 0 1em rgba(125,249,255,.7);background:rgba(125,249,255,.15)}
+#boost button.off{opacity:.35}
+#boost small{font-size:.6em;opacity:.8}
+#boost svg{width:1.4em;height:1.4em}
+
+/* ===== Yardım modu düğmesi (oyun sırasında sağ üst) ===== */
+#bAssist{position:absolute;top:4.3em;right:.9em;width:3em;height:3em;border-radius:50%;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.05em;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.28);padding:0}
+#bAssist.show{display:flex}
+#bAssist svg{width:1.3em;height:1.3em}
+#bAssist small{font-size:.48em;font-weight:900;letter-spacing:.03em}
+#bAssist.on{border-color:#5cff9d;box-shadow:0 0 .9em rgba(92,255,157,.55);background:rgba(92,255,157,.12)}
+#bAssist:not(.on){opacity:.55}
+
+/* ===== Listeler (mağaza, görevler) ===== */
+.tabs{display:flex;gap:.4em}
+.tabs button{background:none;border:2px solid rgba(255,255,255,.2);border-radius:999px;padding:.45em 1.1em;font-weight:800;opacity:.6}
+.tabs button.on{opacity:1;border-color:#7df9ff}
+.list{width:94%;max-height:62%;overflow-y:auto;display:flex;flex-direction:column;gap:.5em;touch-action:pan-y}
+.item{display:flex;align-items:center;gap:.7em;text-align:left;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.14);border-radius:.9em;padding:.65em .8em}
+.item.hot{border-color:#ffd25a;background:rgba(255,210,90,.08)}
+.item div{flex:1}
+.item b{display:block}
+.item span{font-size:.78em;opacity:.7}
+.item .p{flex:none;font-weight:900;background:rgba(125,249,255,.14);border:1.5px solid #7df9ff;border-radius:999px;padding:.45em .9em;min-width:4.6em}
+.item .p.adp{background:rgba(255,210,90,.12);border-color:#ffd25a;color:#ffeab0}
+.item .p.done{opacity:.4}
+.mis{flex-direction:column;align-items:stretch;gap:.4em;padding:.9em}
+.mis i{font-style:normal;font-size:.8em;color:#ffe08a;font-weight:800}
+.dsec{text-align:left;font-weight:900;font-size:.9em;color:#7df9ff;margin-top:.3em}
+.dsec2{text-align:left;font-weight:900;font-size:.9em;color:#ff8ae6;margin-top:.6em}
+.daily{display:flex;align-items:center;gap:.7em;background:rgba(125,249,255,.06);border:1.5px solid rgba(125,249,255,.25);border-radius:.9em;padding:.6em .8em;text-align:left}
+.daily div{flex:1}
+.daily b{display:block;font-size:.9em}
+.daily .pb{height:.4em;background:rgba(255,255,255,.12);border-radius:1em;overflow:hidden;margin:.35em 0 .2em}
+.daily .pb span{display:block;height:100%;background:#7df9ff}
+.daily small{font-size:.72em;opacity:.75}
+.daily button{flex:none;font-weight:900;border-radius:999px;padding:.45em .9em;min-height:40px;background:rgba(92,255,157,.15);border:1.5px solid #5cff9d}
+.daily button:disabled{opacity:.35;border-color:rgba(255,255,255,.3);background:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em;width:94%}
+.card{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.15);border-radius:1em;padding:.7em .4em;display:flex;flex-direction:column;align-items:center;gap:.2em}
+.card.sel{border-color:#7df9ff;box-shadow:0 0 .9em rgba(125,249,255,.45)}
+.card.lock{opacity:.55}
+.no{animation:no .3s}
+@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.orb{width:3em;height:3em;border-radius:50%;margin-bottom:.3em}
+.nm{font-weight:800}.tr{font-size:.72em;opacity:.6}.pr{font-size:.82em;font-weight:800;color:#ffe08a}
+.demo{font-size:.72em;opacity:.55}
+
+/* ===== Bölümler ekranı ===== */
+#lvls{justify-content:flex-start;padding-top:1.6em}
+.lvscroll{width:100%;flex:1;overflow-y:auto;touch-action:pan-y;padding:0 .4em .6em}
+.wsec{margin-top:1em;text-align:left}
+.wsec h3{margin:0 0 .5em;font-size:.95em;letter-spacing:.04em}
+.wsec h3 small{font-weight:600;opacity:.6;margin-left:.4em}
+.lgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.45em}
+.lv{aspect-ratio:1;border-radius:.8em;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font-weight:900;font-size:1.15em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05em;position:relative;padding:0}
+.lv small{font-size:.48em;font-weight:800;opacity:.85;letter-spacing:.02em}
+.lv.done::after{content:"✓";position:absolute;top:.15em;right:.3em;font-size:.6em;color:#b6ff5c}
+.lv.cur{box-shadow:0 0 .9em var(--c);background:color-mix(in srgb,var(--c) 30%,transparent)}
+.lv.locked{opacity:.3}
+.toggle{display:flex;align-items:center;gap:.6em;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.2);border-radius:999px;padding:.5em 1em;font-size:.85em;font-weight:700;min-height:44px}
+.toggle i{width:2.4em;height:1.3em;border-radius:999px;background:rgba(255,255,255,.2);position:relative;flex:none}
+.toggle i::after{content:"";position:absolute;top:.15em;left:.15em;width:1em;height:1em;border-radius:50%;background:#fff;transition:left .2s}
+.toggle.on i{background:#7df9ff}
+.toggle.on i::after{left:1.25em}
+
+/* ===== Galaksi ===== */
+#gal{justify-content:space-between;padding-top:1.2em;padding-bottom:1em}
+#gal .top{display:flex;flex-direction:column;align-items:center;gap:.4em}
+#gal .panel{width:94%;background:rgba(10,4,25,.82);border:1.5px solid rgba(255,255,255,.15);border-radius:1em;padding:.8em;display:flex;flex-direction:column;gap:.55em}
+#gal .ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em}
+#gal .ups button{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.22);border-radius:.7em;padding:.55em .4em;font-weight:800;font-size:.85em;min-height:44px}
+#gal .ups button.have{border-color:#7df9ff;opacity:.55}
+#gal .ups button small{display:block;font-weight:600;opacity:.75;font-size:.85em}
+
+/* ===== Reklam simülasyonu + bildirim ===== */
+#ad{background:#000;z-index:5}
+.adbox{width:80%;border:2px solid #333;border-radius:1em;padding:2em 1em;background:#111}
+.adtag{display:inline-block;background:#ffd25a;color:#000;font-weight:900;font-size:.75em;padding:.2em .6em;border-radius:.3em}
+.bar{height:.5em;background:#333;border-radius:1em;overflow:hidden;margin:1.2em 0 .6em}
+.bar i{display:block;height:100%;width:0;background:#ffd25a}
+#toast{position:absolute;left:50%;top:5.5em;transform:translateX(-50%);background:rgba(20,10,40,.95);border:1.5px solid #7df9ff;border-radius:999px;padding:.5em 1.1em;font-size:.85em;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:6}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <!-- Ana ekran -->
+  <div id="home" class="ov on">
+    <div class="logo">ORBIT<br>CHORD</div>
+    <div class="studio">vidosGame</div>
+    <div class="tag" id="hWorld"></div>
+    <div class="pill" id="hStars">★ 0</div>
+    <button class="btn big" id="bPlay"></button>
+    <div class="row">
+      <button class="btn sm" id="bLvl" data-t="levels"></button>
+      <button class="btn sm" id="bMis"><span data-t="missions"></span><span class="badge" id="misBadge" hidden>!</span></button>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="bGal"><span data-t="galaxy"></span><span class="badge" id="galBadge" hidden></span></button>
+      <button class="btn sm" id="bShop" data-t="shop"></button>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="bSound"></button>
+      <button class="btn ghost" id="bLang" data-t="lang"></button>
+    </div>
+    <div class="hint" data-t="hint"></div>
+  </div>
+
+  <!-- Bölümler -->
+  <div id="lvls" class="ov dim">
+    <div class="title" data-t="lvT"></div>
+    <button class="toggle" id="bTest"><i></i><span data-t="lvAll"></span></button>
+    <div class="lvscroll" id="lvList"></div>
+    <button class="btn sm" id="bLvBack" data-t="back"></button>
+  </div>
+
+  <!-- Görevler -->
+  <div id="mis" class="ov dim">
+    <div class="title" data-t="missions"></div>
+    <div class="sub" data-t="misSub"></div>
+    <div class="list" id="misList"></div>
+    <button class="btn sm" id="bMisBack" data-t="back"></button>
+  </div>
+
+  <!-- Güçlendiriciler (oyun sırasında) -->
+  <div id="boost">
+    <button id="bShield"><svg viewBox="0 0 24 24" fill="none" stroke="#7df9ff" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><small id="nShield">0</small></button>
+    <button id="bSlow"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd25a" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><small id="nSlow">0</small></button>
+  </div>
+
+  <!-- Yardım modu düğmesi -->
+  <button id="bAssist"><svg viewBox="0 0 24 24" fill="none" stroke="#5cff9d" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><small data-t="assist"></small></button>
+
+  <!-- Ölüm / görev kaybı -->
+  <div id="dead" class="ov dim">
+    <div class="title" id="dTitle"></div>
+    <div class="sub" id="dInfo"></div>
+    <button class="btn big" id="bRetry" data-t="retry"></button>
+    <button class="btn ad" id="bCont" data-t="cont"></button>
+    <button class="btn ghost" id="bHome1" data-t="home"></button>
+  </div>
+
+  <!-- Bölüm / görev sonu -->
+  <div id="done" class="ov dim">
+    <div class="title" id="dnTitle"></div>
+    <div class="pill" id="dnInfo"></div>
+    <div class="sub" id="dnExtra"></div>
+    <button class="btn big" id="bNext"></button>
+    <button class="btn ad" id="bDouble" data-t="double"></button>
+    <button class="btn ghost" id="bHome2" data-t="home"></button>
+  </div>
+
+  <!-- Mağaza -->
+  <div id="shop" class="ov dim">
+    <div class="title" data-t="shop"></div>
+    <div class="pill" id="sStars">★ 0</div>
+    <div class="tabs"><button id="tPacks" class="on" data-t="packs"></button><button id="tSkins" data-t="skins"></button></div>
+    <div class="list" id="packs"></div>
+    <div class="grid" id="skins" hidden></div>
+    <div class="demo" data-t="demo"></div>
+    <button class="btn sm" id="bBack" data-t="back"></button>
+  </div>
+
+  <!-- Galaksi -->
+  <div id="gal" class="ov">
+    <div class="top">
+      <div class="title" data-t="galT"></div>
+      <div class="row"><div class="pill" id="gStars">★ 0</div><div class="pill" id="gCry"></div></div>
+      <div class="sub" id="gRate"></div>
+      <button class="btn ad sm" id="bCollect"></button>
+    </div>
+    <div class="panel">
+      <b id="pName"></b>
+      <div class="ups" id="ups"></div>
+      <button class="btn sm" id="bGalBack" data-t="back"></button>
+    </div>
+  </div>
+
+  <!-- Reklam simülasyonu -->
+  <div id="ad" class="ov">
+    <div class="adbox">
+      <span class="adtag" id="adTag"></span>
+      <p data-t="adTest"></p>
+      <div class="bar"><i id="adBar"></i></div>
+      <div id="adSec">3</div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+{
+/* =========================================================
+   0) DİL — bütün yazılar burada. Yeni dil = yeni bir blok.
+   ========================================================= */
+const STR = {
+  tr: {
+    tag:'Her bölüm bir şarkı · {0}', play:'OYNA · BÖLÜM {0}', playMis:'GÖREV · BÖLÜM {0}', galaxy:'GALAKSİ', shop:'MAĞAZA', missions:'GÖREVLER', levels:'BÖLÜMLER',
+    soundOn:'Ses: açık', soundOff:'Ses: kapalı', lang:'English',
+    hint:'Dokun: çekirdek teğet yönünde fırlar.<br>Hedef halkanın ortasına nişan al → PERFECT, melodi çalar.',
+    misSub:'Her görev 1 Kristal kazandırır. Kristal galaksindeki gezegenlere takılır.', back:'Geri',
+    dailyT:'GÜNLÜK GÖREVLER', allMis:'GÖREVLER', claim:'AL', claimed:'Alındı', dailyNext:'Yeni görevler yarın', rewardGot:'Ödül alındı',
+    dt_perfect:'{0} PERFECT yap', dt_levels:'{0} bölüm bitir', dt_mission:'{0} görev kazan', dt_stars:'{0} yıldız topla', dt_combo:'Kombo ×{0} yap', dt_boss:'{0} Kara Delik yen',
+    timeUp:'SÜRE<br>BİTTİ', noStars2:'YILDIZ<br>YETMEDİ', needInfo:'{0}/{1} yıldız topladın.', dMeteor:'METEORA<br>ÇARPTIN', huntHud:'★ {0}/{1} · {2} sn',
+    retry:'↻ TEKRAR', cont:'▶ Reklam İzle · Kaldığın Yerden Devam', home:'Ana ekran', double:'▶ Reklam İzle · Yıldızları 2 Katla',
+    packs:'Paketler', skins:'Skinler', demo:'Demo mağaza: gerçek ödeme alınmaz.', galT:'GALAKSİN', adTest:'Test simülasyonu',
+    lvT:'BÖLÜMLER', lvAll:'Tüm bölümler açık (test modu)', lvRound:'{0}. tur', adRew:'ÖDÜLLÜ REKLAM', adInt:'GEÇİŞ REKLAMI',
+    world:'DÜNYA {0}: {1}', l1sub:'Dokun ve bir sonraki halkaya fırla', newT:'YENİ: {0}', level:'BÖLÜM {0}', levelS:'Bölüm {0}',
+    ghostRec:' · rekor {0} sn', ghostFirst:' · ilk koşun hayalet olacak',
+    perfect:'PERFECT', perfectX:'PERFECT ×{0}', broke:'MELODİ KIRILDI', skip:'ATLAMA +{0}★', bh:'KARA DELİK!', gapP:'BOŞLUK!', flip:'YÖN DEĞİŞTİ!', shieldP:'KALKAN!', contP:'DEVAM!',
+    dFall:'BOŞLUĞA<br>DÜŞTÜN', dFire:'ATEŞTE<br>YANDIN', dAst:'ASTEROİDE<br>ÇARPTIN', dLaser:'LAZERE<br>YAKALANDIN', dWave:'KARA DELİK<br>YUTTU', dInfo:'{0} · Yörünge {1}/{2}',
+    alienWon:'UZAYLI<br>KAZANDI', alienTip:'Daha az bekle, daha hızlı fırla.', ghostWon:'HAYALET<br>KAZANDI', ghostTip:'Rekor {0} sn. Bir daha dene.',
+    won:'{0}<br>KAZANILDI', ghostNew:'Yeni rekor: {0} sn (önceki {1} sn)', ghostSaved:'İlk koşun kaydedildi: {0} sn. Artık hayaletin bu.', cryTip:'Kristali galaksinde bir gezegene tak.',
+    homeBtn:'ANA EKRAN', next:'SONRAKİ BÖLÜM →', lvDone:'BÖLÜM {0}<br>TAMAM', planetNew:'Kara Delik yenildi: galaksine yeni bir gezegen doğdu.', bhBeat:'Kara Delik yine yenildi.', bhNext:'Sıradaki bölümde ilk Kara Delik seni bekliyor.',
+    infoMis:'+{0} ★ · +1 Kristal', x2:'+{0} ★ (2×)',
+    bhLabel:'KARA DELİK', exit:'ÇIKIŞ', you:'SEN', alien:'UZAYLI', ghost:'HAYALET', sec:'sn', combo:'KOMBO ×{0}', lay1:'BAS', lay2:'BAS + RİTİM', lay3:'TAM ORKESTRA', slow:'YAVAŞ ZAMAN {0}',
+    tapNow:'ŞİMDİ DOKUN!', tapHint:'Teğet çizgisi hedefin ortasına bakınca dokun', galEmpty1:'İlk Kara Deliği yen,', galEmpty2:'ilk gezegenin doğsun.',
+    galRate:'Galaksin dakikada {0} ★ üretiyor (en fazla 8 saat birikir)', collect:'Topla +{0} ★', noPlanet:'Henüz gezegen yok', planet:'Gezegen {0} · Bölüm {1} · dakikada {2} ★',
+    upRing:'Halka', upMoon:'Ay', upAtmo:'Atmosfer', upCry:'Kristal', added:'Eklendi', oneCry:'1 Kristal', perMin:'/dk', cryWhere:'Kristal: Görevler ya da Galaksi Paketi', noStars:'Yeterli yıldız yok', collected:'+{0} ★ toplandı', cry:'Kristal {0}',
+    adPrice:'Reklam', bought:'Alındı', demoGot:'DEMO: {0} verildi, ödeme alınmadı', sel:'SEÇİLİ', pick:'SEÇ',
+    reward:'Ödül: {0} ★ + 1 Kristal', yourRec:' · rekorun {0} sn', start:'BAŞLA',
+    noShield:'Kalkan yok: Mağaza → Güçlendirici Paketi', shieldReady:'Kalkan hazır: bir hatayı affeder', noSlow:'Yavaş Zaman yok: Mağaza → Güçlendirici Paketi',
+    assist:'YARDIM', assistOn:'Yardım açık: ibre yeşilken dokun', assistOff:'Yardım kapalı', aPerfect:'KİLİTLENDİ', aCatch:'YAKALAR', aMiss:'ISKALAR', aBlock:'ENGEL',
+    W:['NEON BULUTSU', 'BUZ KUŞAĞI', 'ATEŞ BULUTSUSU', 'KIRIK YÖRÜNGELER'],
+    T:{ice:['BUZ GEZEGENİ', 'Dönüş hızı sürekli değişir'], fire:['ATEŞ GEZEGENİ', 'Üstünde bekledikçe daralır, çabuk ol'], broken:['KIRIK HALKA', 'Boşluğa denk gelirsen yakalanmazsın'],
+       twin:['İKİZ HALKA', 'İki halka, ters yön: birini seç'], ast:['ASTEROİT', 'Uçarken yolunu keser, arasından geç'], laser:['LAZER KAPISI', 'Müziğin ritmiyle yanıp söner']},
+    M:{alien:['UZAYLI YARIŞI', 'Uzaylıdan önce ÇIKIŞ\'a ulaş', 'YARIŞ'], chase:['KOVALAMACA', 'Alttan yükselen Kara Delik dalgasından kaç', 'KAÇIŞ'], ghost:['HAYALET YARIŞI', 'Kendi en iyi koşunun hayaletini geç', 'HAYALET'],
+       stars:['YILDIZ AVI', 'Süre bitmeden 8 yıldız topla ve ÇIKIŞ\'a ulaş', 'AV'], meteor:['METEOR YAĞMURU', 'Yağan meteorların arasından ÇIKIŞ\'a ulaş', 'METEOR'], dark:['KARANLIK BULUTSU', 'Halkalar sadece ışığında ve ritimde görünür', 'KARANLIK']},
+    SK:{neon:['Neon Mavi', 'Düz ışın'], magma:['Magma', 'Kıvılcım'], toxic:['Zehir', 'Kesik neon'], plasma:['Plazma', 'Çift sarmal'], comet:['Altın Kuyruklu', 'Kuyruklu yıldız'], nova:['Gökkuşağı Nova', 'Gökkuşağı']},
+    P:{free:['Ücretsiz yıldız', 'Reklam izle, +100 ★'], starter:['Başlangıç Paketi', 'Reklamsız + Gökkuşağı Nova + 500 ★ + 3 Kalkan'], noads:['Reklamsız', 'Zorunlu geçiş reklamları kalkar'],
+       galaxy:['Galaksi Paketi', '3 Kristal parça + 1.000 ★'], boost:['Güçlendirici Paketi', '5 Kalkan + 5 Yavaş Zaman'], s500:['500 ★', 'Küçük yıldız kesesi'], s1500:['1.500 ★', 'Orta yıldız kesesi'], s5000:['5.000 ★', 'Büyük yıldız sandığı']},
+  },
+  en: {
+    tag:'Every level is a song · {0}', play:'PLAY · LEVEL {0}', playMis:'MISSION · LEVEL {0}', galaxy:'GALAXY', shop:'SHOP', missions:'MISSIONS', levels:'LEVELS',
+    soundOn:'Sound: on', soundOff:'Sound: off', lang:'Türkçe',
+    hint:'Tap: the core launches along the tangent.<br>Aim at the center of the next ring → PERFECT, the melody plays.',
+    misSub:'Each mission gives 1 Crystal. Crystals upgrade planets in your galaxy.', back:'Back',
+    dailyT:'DAILY TASKS', allMis:'MISSIONS', claim:'CLAIM', claimed:'Claimed', dailyNext:'New tasks tomorrow', rewardGot:'Reward claimed',
+    dt_perfect:'Make {0} PERFECTs', dt_levels:'Finish {0} levels', dt_mission:'Win {0} mission', dt_stars:'Collect {0} stars', dt_combo:'Reach combo ×{0}', dt_boss:'Defeat {0} black hole',
+    timeUp:'TIME\'S<br>UP', noStars2:'NOT ENOUGH<br>STARS', needInfo:'You collected {0}/{1} stars.', dMeteor:'HIT BY A<br>METEOR', huntHud:'★ {0}/{1} · {2}s',
+    retry:'↻ RETRY', cont:'▶ Watch Ad · Continue Where You Left Off', home:'Home', double:'▶ Watch Ad · Double Your Stars',
+    packs:'Packs', skins:'Skins', demo:'Demo shop: no real payment is taken.', galT:'YOUR GALAXY', adTest:'Test simulation',
+    lvT:'LEVELS', lvAll:'All levels unlocked (test mode)', lvRound:'Round {0}', adRew:'REWARDED AD', adInt:'INTERSTITIAL AD',
+    world:'WORLD {0}: {1}', l1sub:'Tap to fly to the next ring', newT:'NEW: {0}', level:'LEVEL {0}', levelS:'Level {0}',
+    ghostRec:' · record {0}s', ghostFirst:' · your first run becomes the ghost',
+    perfect:'PERFECT', perfectX:'PERFECT ×{0}', broke:'MELODY BROKEN', skip:'SKIP +{0}★', bh:'BLACK HOLE!', gapP:'GAP!', flip:'REVERSED!', shieldP:'SHIELD!', contP:'CONTINUE!',
+    dFall:'LOST IN<br>SPACE', dFire:'BURNED<br>UP', dAst:'HIT AN<br>ASTEROID', dLaser:'CAUGHT BY<br>THE LASER', dWave:'SWALLOWED BY<br>THE BLACK HOLE', dInfo:'{0} · Orbit {1}/{2}',
+    alienWon:'THE ALIEN<br>WON', alienTip:'Wait less, launch faster.', ghostWon:'THE GHOST<br>WON', ghostTip:'Record {0}s. Try again.',
+    won:'{0}<br>COMPLETE', ghostNew:'New record: {0}s (previous {1}s)', ghostSaved:'First run saved: {0}s. This is your ghost now.', cryTip:'Use the crystal on a planet in your galaxy.',
+    homeBtn:'HOME', next:'NEXT LEVEL →', lvDone:'LEVEL {0}<br>COMPLETE', planetNew:'Black hole defeated: a new planet was born in your galaxy.', bhBeat:'Black hole defeated again.', bhNext:'Your first black hole awaits in the next level.',
+    infoMis:'+{0} ★ · +1 Crystal', x2:'+{0} ★ (2×)',
+    bhLabel:'BLACK HOLE', exit:'EXIT', you:'YOU', alien:'ALIEN', ghost:'GHOST', sec:'s', combo:'COMBO ×{0}', lay1:'BASS', lay2:'BASS + BEAT', lay3:'FULL ORCHESTRA', slow:'SLOW TIME {0}',
+    tapNow:'TAP NOW!', tapHint:'Tap when the tangent points at the target center', galEmpty1:'Defeat your first black hole', galEmpty2:'to give birth to a planet.',
+    galRate:'Your galaxy makes {0} ★ per minute (stores up to 8 hours)', collect:'Collect +{0} ★', noPlanet:'No planets yet', planet:'Planet {0} · Level {1} · {2} ★ per min',
+    upRing:'Ring', upMoon:'Moon', upAtmo:'Atmosphere', upCry:'Crystal', added:'Added', oneCry:'1 Crystal', perMin:'/min', cryWhere:'Crystals: Missions or Galaxy Pack', noStars:'Not enough stars', collected:'+{0} ★ collected', cry:'Crystals {0}',
+    adPrice:'Ad', bought:'Owned', demoGot:'DEMO: {0} granted, no payment taken', sel:'EQUIPPED', pick:'EQUIP',
+    reward:'Reward: {0} ★ + 1 Crystal', yourRec:' · your record {0}s', start:'START',
+    noShield:'No shields: Shop → Booster Pack', shieldReady:'Shield ready: forgives one mistake', noSlow:'No Slow Time: Shop → Booster Pack',
+    assist:'HELP', assistOn:'Help on: tap when the needle is green', assistOff:'Help off', aPerfect:'LOCKED', aCatch:'CATCH', aMiss:'MISS', aBlock:'BLOCKED',
+    W:['NEON NEBULA', 'ICE BELT', 'FIRE NEBULA', 'BROKEN ORBITS'],
+    T:{ice:['ICE PLANET', 'Spin speed keeps changing'], fire:['FIRE PLANET', 'Shrinks while you wait, be quick'], broken:['BROKEN RING', 'Hit the gap and you won\'t be caught'],
+       twin:['TWIN RINGS', 'Two rings, opposite spins: pick one'], ast:['ASTEROID', 'Crosses your path, fly between'], laser:['LASER GATE', 'Blinks to the beat of the music']},
+    M:{alien:['ALIEN RACE', 'Reach the EXIT before the alien', 'RACE'], chase:['CHASE', 'Escape the rising black hole wave', 'CHASE'], ghost:['GHOST RACE', 'Beat the ghost of your best run', 'GHOST'],
+       stars:['STAR HUNT', 'Collect 8 stars and reach the EXIT in time', 'HUNT'], meteor:['METEOR SHOWER', 'Fly through falling meteors to the EXIT', 'METEOR'], dark:['DARK NEBULA', 'Rings show only in your light and on the beat', 'DARK']},
+    SK:{neon:['Neon Blue', 'Straight beam'], magma:['Magma', 'Sparks'], toxic:['Toxic', 'Dashed neon'], plasma:['Plasma', 'Double helix'], comet:['Golden Comet', 'Comet tail'], nova:['Rainbow Nova', 'Rainbow']},
+    P:{free:['Free stars', 'Watch an ad, +100 ★'], starter:['Starter Pack', 'No ads + Rainbow Nova + 500 ★ + 3 Shields'], noads:['No Ads', 'Removes interstitial ads'],
+       galaxy:['Galaxy Pack', '3 Crystals + 1,000 ★'], boost:['Booster Pack', '5 Shields + 5 Slow Time'], s500:['500 ★', 'Small star pouch'], s1500:['1,500 ★', 'Medium star pouch'], s5000:['5,000 ★', 'Big star chest']},
+  },
+};
+let lang = 'tr';
+const D = () => STR[lang];
+const L = (k, ...a) => String(D()[k] ?? STR.tr[k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+
+/* =========================================================
+   1) SABİTLER, KAYIT
+   ========================================================= */
+const FLY = 1000;
+const SKINS = [
+  {id:'neon',   cost:0,   h:188, s:100, l:62, style:'line'},
+  {id:'magma',  cost:60,  h:18,  s:100, l:58, style:'spark'},
+  {id:'toxic',  cost:120, h:105, s:100, l:58, style:'dash'},
+  {id:'plasma', cost:200, h:305, s:100, l:64, style:'twin'},
+  {id:'comet',  cost:320, h:44,  s:100, l:66, style:'comet'},
+  {id:'nova',   cost:500, h:0,   s:100, l:62, style:'rainbow'},
+];
+// Dünyalar: her 5 bölüm bir dünya (renk, ortam parçacığı, müzik tonu, baskın halka türü)
+const WORLDS = [
+  {hue:255, fx:'none',   key:0,  bias:null,     shift:10, g2:50},
+  {hue:205, fx:'snow',   key:2,  bias:'ice',    shift:6,  g2:35},
+  {hue:8,   fx:'ember',  key:-3, bias:'fire',   shift:-7, g2:-30},
+  {hue:285, fx:'debris', key:5,  bias:'broken', shift:8,  g2:45},
+];
+const wIndex = n => Math.floor((n - 1) / 5) % WORLDS.length;
+const worldOf = n => WORLDS[wIndex(n)];
+const wName = n => D().W[wIndex(n)];
+const tName = k => D().T[k][0], tSub = k => D().T[k][1];
+const INTRO = {2:'ice', 3:'fire', 4:'broken', 6:'twin', 7:'ast', 9:'laser'};
+const MREWARD = {alien:20, chase:25, ghost:30, stars:25, meteor:25, dark:30};
+const HUNT = {need:8, limit:45};                        // Yıldız Avı: hedef yıldız, süre (sn)
+const mName = k => D().M[k][0], mDesc = k => D().M[k][1];
+const SAVE_KEY = 'orbitChord.v1';
+const save = {stars:0, owned:['neon'], skin:'neon', level:1, sound:true, shield:1, slow:1, crystals:0,
+  noAds:false, starter:false, planets:[], lastCollect:Date.now(), races:0, tutorial:true, ghost:null,
+  done:{}, testAll:true, lang:null, assist:true, daily:null};
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.assign(save, s); } catch(e) {}
+lang = save.lang || ((navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en');
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {} }
+const skin = () => SKINS.find(s => s.id === save.skin) || SKINS[0];
+const MCYCLE = ['alien', 'chase', 'stars', 'meteor', 'dark'];            // 5, 10, 15, 20, 25. bölüm görevleri, sonra döner
+const kindOf = n => n % 5 === 0 ? MCYCLE[(n / 5 - 1) % MCYCLE.length] : 'normal';
+
+/* =========================================================
+   2) EKRAN / ÖLÇEK (mantıksal genişlik 540, portre)
+   ========================================================= */
+const wrap = document.getElementById('wrap'), cv = document.getElementById('c'), ctx = cv.getContext('2d', {alpha:false});
+let W = 540, H = 960;
+function resize(){
+  const iw = innerWidth, ih = innerHeight, asp = ih / iw; let cw, ch;
+  if (asp >= 1.6) { H = Math.round(540 * Math.min(asp, 2.3)); cw = iw; ch = iw * H / 540; if (ch > ih) { ch = ih; cw = ih * 540 / H; } }
+  else { H = 960; ch = ih; cw = ih * 540 / 960; }
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  wrap.style.width = cw + 'px'; wrap.style.height = ch + 'px'; wrap.style.fontSize = (cw / 540 * 17) + 'px';
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+/* =========================================================
+   3) SES ve MÜZİK — "Her bölüm bir şarkı", tempo = halka hızı
+   ========================================================= */
+let AC = null, master = null, noiseBuf = null;
+function audioUnlock(){
+  if (!AC) { try {
+    AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .5; master.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * .2, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  } catch(e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f, dur, type, vol, at = 0, slide = 0){
+  if (!AC || !save.sound) return;
+  const t = at || AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03);
+}
+function hat(t, vol){
+  if (!AC || !save.sound) return;
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 7000;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + .06);
+}
+const later = (s) => AC ? AC.currentTime + s : 0;
+const PENTA = [0, 3, 5, 7, 10, 12, 15, 17, 19];
+const PROG = [0, -4, 3, -2];                                   // la minör: i – VI – III – VII
+const worldKey = () => worldOf(LV ? LV.n : save.level).key;
+const keySemis = () => Math.min(combo, 12) + worldKey();       // kombo = tonalite bir yarım ton yükselir
+const hz = (semi) => 220 * Math.pow(2, (semi + keySemis()) / 12);
+const musicLayer = () => combo >= 6 ? 3 : combo >= 4 ? 2 : combo >= 2 ? 1 : 0;
+// Tempo: her PERFECT bir kademe hızlandırır, ıskalayınca düşer; halkalar da bu hızla döner
+let tempoStep = 0;
+const speedMul = () => 1 + tempoStep * .02;
+const bpm = () => Math.round((LV ? 100 + LV.diff * 24 : 104) * speedMul());
+const Music = {
+  on:false, next:0, step:0,
+  start(){ if (!AC) return; this.on = true; this.next = AC.currentTime + .08; this.step = 0; },
+  stop(){ this.on = false; },
+  tick(){
+    if (!this.on || !AC || !save.sound) return;
+    const eighth = 60 / bpm() / 2;
+    while (this.next < AC.currentTime + .12) { this.play(this.step, this.next); this.next += eighth; this.step++; }
+  },
+  play(s, t){
+    const Ly = musicLayer(), root = PROG[(s >> 3) % 4];
+    if (s % 4 === 0) tone(95, .14, 'sine', Ly ? .32 : .18, t, 45);
+    if (Ly >= 1 && s % 2 === 0) tone(hz(root - 12), .22, 'triangle', .13, t);
+    if (Ly >= 2 && s % 2 === 1) hat(t, .05);
+    if (Ly >= 3 && s % 8 === 0) [0, 3, 7].forEach(k => tone(hz(root + k), .9, 'sine', .035, t));
+  }
+};
+const sfx = {
+  launch(){ tone(320, .12, 'sine', .06, 0, 900); },
+  note(slot, perfect){
+    const m = melody[slot % melody.length] || 0;
+    if (perfect) { const f = hz(m + 12); tone(f, .5, 'triangle', .26); tone(f * 2, .3, 'sine', .08); tone(f * 1.5, .35, 'sine', .05, later(.03)); }
+    else { const f = hz(m) * .97; tone(f, .28, 'square', .07); tone(f * 1.06, .2, 'square', .04); }
+  },
+  star(){ tone(1568, .12, 'sine', .1); tone(2093, .16, 'sine', .07, later(.05)); },
+  flip(){ tone(150, .3, 'sawtooth', .1, 0, 60); },
+  die(){ tone(260, .5, 'sawtooth', .12, 0, 40); tone(110, .45, 'square', .05, 0, 30); },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .2, later(i * .09))); },
+  buy(){ [784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', .15, later(i * .07))); },
+};
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {} };
+
+/* =========================================================
+   4) GÖRSEL YARDIMCILAR
+   ========================================================= */
+const glowCache = new Map();
+function glow(h, s, l){
+  h = ((Math.round(h / 6) * 6) % 360 + 360) % 360; const k = h + ',' + s + ',' + l; let g = glowCache.get(k);
+  if (!g) { g = document.createElement('canvas'); g.width = g.height = 128; const x = g.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, `hsla(${h},${s}%,${l}%,1)`); gr.addColorStop(.3, `hsla(${h},${s}%,${l}%,.35)`); gr.addColorStop(1, `hsla(${h},${s}%,${l}%,0)`);
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128); glowCache.set(k, g); }
+  return g;
+}
+function drawGlow(h, s, l, x, y, r, a){ ctx.globalAlpha = a; ctx.drawImage(glow(h, s, l), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
+const starSprite = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,220,100,.7)'); g.addColorStop(1, 'rgba(255,200,60,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+  x.closePath(); x.fillStyle = '#ffe27a'; x.fill(); return c;
+})();
+const bgDots = Array.from({length:110}, () => ({x:Math.random() * 540, y:Math.random() * 1400, d:.2 + Math.random() * .8, s:Math.random() < .15 ? 2 : 1}));
+const fxDots = Array.from({length:55}, () => ({x:Math.random() * 540, y:Math.random() * 1300, v:.5 + Math.random(), s:1 + Math.random() * 2.5, p:Math.random() * 6.28}));
+const angDiff = (a, b) => ((a - b + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI;
+
+/* =========================================================
+   5) OYUN DURUMU
+   ========================================================= */
+let state = 'home';            // home | play | dead | done | galaxy
+let rings = [], starsArr = [], obs = [], particles = [], pulses = [], popups = [], trail = [], melody = [], banners = [];
+const core = {mode:'orbit', ring:0, ang:Math.PI, x:0, y:0, vx:0, vy:0, fly:0, lx:0, ly:0};
+const cam = {y:0};
+const alien = {p:0, delay:0, T:2, x:0, y:0};
+const chase = {y:0, delay:0, v:0};
+let LV = null, curSlot = 0, lastSlot = 11, rec = [], recT = 0;
+let combo = 0, levelStars = 0, continued = false, time = 0, hue = 255, shake = 0, flash = 0, tapLock = 0;
+let slowT = 0, shieldArmed = false, aimHint = false, doneBonus = 0, selPlanet = 0;
+let aim = {p:0, cls:'miss', show:false, ex:0, ey:0, T:null, block:false};   // yardım modu: hedef kilidi
+
+function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* Bölüm tarifi.
+   side: menüden açılan görev · forced: görev türü · at: Bölümler ekranından seçilen bölüm no.
+   Zorluk dalga şeklinde: dünya içinde nefes → orta → zor → çok zor → görev. */
+const WAVE = [-.1, 0, .08, .16, .04];
+function makeLV(side, forced, at){
+  let n = at || save.level, kind = forced || kindOf(n);
+  if (kind === 'ghost') n = 8;                                   // hayalet hep aynı haritada: süreler karşılaştırılabilsin
+  const easy = n === 1 && kind === 'normal';
+  const diff = easy ? 0 : Math.max(0, Math.min(1, (n - 2) / 14 + WAVE[(n - 1) % 5]));
+  return {n, kind, side:!!side, easy, diff, hasBoss:kind === 'normal' && !easy,
+    seed: kind === 'ghost' ? 4242 : side ? n * 131 + save.races * 977 + 7 : n * 7919 + 13,
+    perfect: easy ? .45 : n === 2 ? .36 : .28, t:0};
+}
+const bossFlip = () => LV.easy ? 9999 : (1 + Math.random() * 1.6) * Math.max(.5, 1 - (LV.n - 1) * .04);
+
+/* Slot = bir yörünge sırası.
+   1. bölüm: 0-5 · 6 ÇIKIŞ. Normal: 0-9 · 10 KARA DELİK · 11 ÇIKIŞ.
+   Uzaylı: 0-8 · 9 ÇIKIŞ. Kovalamaca: 0-10 · 11 ÇIKIŞ. Hayalet: 0-9 · 10 ÇIKIŞ. */
+function buildLevel(){
+  const rnd = mulberry32(LV.seed), {easy, diff, n, kind} = LV, wd = worldOf(n);
+  const total = easy ? 7 : kind === 'alien' ? 10 : kind === 'ghost' || kind === 'dark' ? 11 : 12; lastSlot = total - 1;
+  const avail = []; if (n >= 2) avail.push('ice'); if (n >= 3) avail.push('fire'); if (n >= 4) avail.push('broken'); if (n >= 6) avail.push('twin');
+  const intro = kind === 'normal' ? INTRO[n] : null;
+  rings = []; starsArr = []; obs = [];
+  let y = 0, prevR = 0, prevType = 'normal';
+  for (let s = 0; s < total; s++) {
+    const portal = s === total - 1, boss = LV.hasBoss && s === 10;
+    let type = portal ? 'portal' : boss ? 'boss' : 'normal';
+    if (type === 'normal' && s > 0 && !easy) {
+      if (intro && intro !== 'ast' && intro !== 'laser' && (s === 2 || s === 5 || s === 8)) type = intro;
+      else if (avail.length && rnd() < .2 + diff * .35) type = wd.bias && avail.includes(wd.bias) && rnd() < .5 ? wd.bias : avail[(rnd() * avail.length) | 0];
+      if (type === 'fire' && intro === 'broken' && (s === 1 || s === 4 || s === 7)) type = 'normal';
+      if (type === 'broken' && prevType === 'fire') type = 'normal';       // ateş + kırık art arda gelmesin
+    }
+    prevType = type;
+    let r = portal ? 46 : boss ? 104 : s === 0 ? (easy ? 104 : 92) : easy ? 92 + rnd() * 14 : (98 - diff * 16) * (.85 + rnd() * .3);
+    if (type === 'twin') r = 56 + rnd() * 8;
+    if (s > 0) y -= prevR + r + (portal ? 110 : easy ? 55 + rnd() * 25 : 72 + rnd() * (46 + diff * 30));
+    // Hız çeşitliliği: her çark yavaş / orta / hızlı sınıfından birini alır; zorluk arttıkça hızlı çark ihtimali artar
+    const pFast = easy ? 0 : .08 + diff * .17, pSlow = easy ? .5 : .4 - diff * .1, roll = rnd();
+    const pace = boss || portal ? 1 : roll < pSlow ? .62 + rnd() * .1 : roll < pSlow + pFast ? 1.15 + rnd() * .1 : .9 + rnd() * .12;
+    const lin = (easy ? 105 : 110 + diff * 45) * pace * (boss ? 1.05 : 1);   // çizgisel hız (px/sn)
+    const dir = rnd() < .5 ? -1 : 1;
+    const mk = (x, d) => ({x, y, r, baseR:r, w:portal ? 1.2 : d * lin / r, baseW:portal ? 1.2 : d * lin / r, type, slot:s,
+      phase:rnd() * 6.28, flipT:bossFlip(), rot:rnd() * 6.28, pulse:0, passed:false, gap:rnd() * 6.28});
+    if (type === 'twin') { rings.push(mk(W * .28, dir)); rings.push(mk(W * .72, -dir)); }
+    else rings.push(mk(s === 0 ? W / 2 : (boss || portal) ? W / 2 + (rnd() - .5) * 90 : r + 34 + rnd() * (W - 2 * (r + 34)), dir));
+    prevR = r;
+  }
+  const cen = s => { const g = rings.filter(R => R.slot === s); return {x:g.reduce((a, R) => a + R.x, 0) / g.length, y:g[0].y, r:Math.max(...g.map(R => R.baseR))}; };
+  for (let s = 1; s < total; s++) { const a = cen(s - 1), b = cen(s); starsArr.push({x:(a.x + b.x) / 2 + (rnd() - .5) * 50, y:(a.y + b.y) / 2, got:false, b:rnd() * 6});
+    if (kind === 'stars') {                                            // Yıldız Avı: ekstra yıldızlar ortadan GEÇMEYEN ama halkayı yakalayan atış yollarında
+      const A = rings.find(R => R.slot === s - 1), B = rings.find(R => R.slot === s), sg = Math.sign(A.w); let placed = 0;
+      for (let k = 0; k < 60 && placed < 2; k++) {
+        const th = rnd() * 6.2832, px = A.x + Math.cos(th) * A.r, py = A.y + Math.sin(th) * A.r, ux = -Math.sin(th) * sg, uy = Math.cos(th) * sg;
+        const dx = B.x - px, dy = B.y - py, al = dx * ux + dy * uy, pe = Math.abs(dx * uy - dy * ux);
+        if (al <= 0 || pe < B.r * .38 || pe > B.r * .8) continue;
+        const t = (al - Math.sqrt(B.r * B.r - pe * pe)) * (.45 + rnd() * .3), sx = px + ux * t, sy = py + uy * t;
+        if (sx < 25 || sx > W - 25 || starsArr.some(o => Math.hypot(o.x - sx, o.y - sy) < 50)) continue;
+        starsArr.push({x:sx, y:sy, got:false, b:rnd() * 6}); placed++;
+      } } }
+  // Engeller: halkaların ARASINDAKİ boşlukta (yörüngenin üstünde asla), 7. bölümden sonra
+  if ((kind === 'normal' && n >= 7) || kind === 'chase') for (let s = 2; s < total - 2; s++) {
+    const force = (intro === 'ast' || intro === 'laser') && s === 4 ? intro : null;
+    if (!force && rnd() > .12 + diff * .2) continue;
+    const a = cen(s), b = cen(s + 1), my = ((a.y - a.r) + (b.y + b.r)) / 2;      // iki halkanın kenarları arasının tam ortası
+    const type = force || (n >= 9 && rnd() < (n >= 12 ? .4 : .2) ? 'laser' : 'ast');
+    if (type === 'ast') obs.push({type, x:rnd() * W, y:my + (rnd() - .5) * 16, r:14 + rnd() * 7, vx:(rnd() < .5 ? -1 : 1) * (70 + diff * 50), rot:0});
+    else obs.push({type, y:my, off:rnd() * 4});
+  }
+  let k = 3; melody = [];
+  for (let s = 0; s < total; s++) { k = Math.max(0, Math.min(PENTA.length - 1, k + ((rnd() * 5) | 0) - 2)); melody.push(PENTA[k]); }
+}
+const slotRings = s => rings.filter(R => R.slot === s);
+function placeCore(){ const R = rings[core.ring]; core.x = R.x + Math.cos(core.ang) * R.r; core.y = R.y + Math.sin(core.ang) * R.r; }
+
+function begin(lv){
+  LV = lv; buildLevel();
+  core.mode = 'orbit'; core.ring = 0; core.ang = Math.PI; curSlot = 0; placeCore();
+  trail.length = 0; particles.length = 0; pulses.length = 0; popups.length = 0; banners = [];
+  combo = 0; tempoStep = 0; levelStars = 0; continued = false; slowT = 0; shieldArmed = false; rec = []; recT = 0;
+  hue = worldOf(LV.n).hue; cam.y = rings[0].y - H * .66; tapLock = .2; state = 'play';
+  alien.p = 0; alien.delay = 1.4; alien.T = Math.max(1.35, 2.1 - LV.n * .025);
+  chase.y = rings[0].y + H * .45; chase.delay = 1.6; chase.v = 40 + LV.diff * 25;
+  LV.got = 0; LV.metT = 1.5;
+  if (LV.kind !== 'normal') banners.push({t:0, title:mName(LV.kind), sub:mDesc(LV.kind) +
+    (LV.kind === 'ghost' ? (save.ghost ? L('ghostRec', save.ghost.time.toFixed(1)) : L('ghostFirst')) : '')});
+  else {
+    if ((LV.n - 1) % 5 === 0) banners.push({t:0, title:L('world', wIndex(LV.n) + 1, wName(LV.n)), sub:LV.easy ? L('l1sub') : ''});
+    if (INTRO[LV.n]) banners.push({t:0, title:L('newT', tName(INTRO[LV.n])), sub:tSub(INTRO[LV.n])});
+    if (!banners.length) banners.push({t:0, title:L('level', LV.n), sub:wName(LV.n)});
+  }
+  ['home', 'dead', 'done', 'shop', 'gal', 'mis', 'lvls'].forEach(hide);
+  audioUnlock(); Music.start(); refreshBoost();
+}
+
+/* =========================================================
+   6) OYNANIŞ OLAYLARI
+   ========================================================= */
+function tap(){
+  audioUnlock();
+  if (state !== 'play' || core.mode !== 'orbit' || tapLock > 0) return;
+  const R = rings[core.ring], s = Math.sign(R.w);
+  core.vx = -Math.sin(core.ang) * s * FLY; core.vy = Math.cos(core.ang) * s * FLY;     // teğet yönü
+  core.mode = 'fly'; core.fly = 0; core.lx = core.x; core.ly = core.y;
+  if (save.tutorial && LV.easy && curSlot >= 2) { save.tutorial = false; persist(); }
+  sfx.launch();
+}
+
+function capture(k){
+  const R = rings[k];
+  const ux = core.vx / FLY, uy = core.vy / FLY, dx = R.x - core.lx, dy = R.y - core.ly;
+  const perfect = Math.abs(dx * uy - dy * ux) < R.baseR * LV.perfect;
+  const skipped = R.slot - curSlot - 1;
+  core.ring = k; core.mode = 'orbit'; core.ang = Math.atan2(core.y - R.y, core.x - R.x); curSlot = R.slot;
+  R.pulse = 1;
+  if (perfect) { combo++; dInc('perfect'); dInc('combo', combo, true); tempoStep = Math.min(LV.easy ? 4 : 10, tempoStep + 1); addStars(1); flash = .5; shake = Math.max(shake, 11); buzz(25); }
+  else { combo = 0; tempoStep = Math.max(0, tempoStep - 1); shake = Math.max(shake, 6); buzz(12); }
+  const rh = ringHue(R);
+  pulses.push({x:R.x, y:R.y, r:R.r, t:0, h:perfect ? hue + 40 : rh, perfect});
+  burst(core.x, core.y, rh, perfect ? 26 : 12, perfect ? 320 : 200);
+  popup(perfect ? (combo > 1 ? L('perfectX', combo) : L('perfect')) : L('broke'), core.x, core.y - 30, perfect ? 50 : 0, perfect ? 34 : 22);
+  if (skipped > 0) { addStars(skipped * 2); popup(L('skip', skipped * 2), core.x, core.y - 70, 44, 24); }
+  if (R.type === 'boss') popup(L('bh'), R.x, R.y - R.r - 40, 300, 30);
+  if (R.type === 'twin') slotRings(R.slot).forEach(o => { if (o !== R) o.faded = true; });
+  sfx.note(R.slot, perfect);
+  if (R.type === 'portal') { if (LV.kind === 'stars' && LV.got < HUNT.need) missionLost('noStars2', L('needInfo', LV.got, HUNT.need)); else levelComplete(); }
+}
+
+function addStars(n){ save.stars += n; levelStars += n; dInc('stars', n); persist(); }
+
+const DEATH = {fire:'dFire', ast:'dAst', laser:'dLaser', wave:'dWave', met:'dMeteor'};
+function die(reason){
+  if (shieldArmed && save.shield > 0) {                  // KALKAN: bir hatayı affeder
+    save.shield--; shieldArmed = false; persist(); refreshBoost();
+    core.mode = 'orbit'; const R = rings[core.ring]; if (R.type === 'fire') R.r = R.baseR; placeCore(); trail.length = 0;
+    if (reason === 'wave') chase.y = core.y + H * .45;
+    popup(L('shieldP'), core.x, core.y - 40, 190, 32); flash = .5; tapLock = .35; sfx.flip(); return;
+  }
+  core.mode = 'dead'; state = 'dead'; combo = 0; Music.stop();
+  burst(core.x, core.y, skin().h, 44, 420); shake = 16; flash = .6; sfx.die(); buzz(60);
+  $('dTitle').innerHTML = L(DEATH[reason] || 'dFall');
+  $('dInfo').textContent = L('dInfo', LV.kind === 'normal' ? L('levelS', LV.n) : mName(LV.kind), Math.min(curSlot, lastSlot), lastSlot);
+  $('bCont').style.display = (!continued && curSlot > 0) ? '' : 'none';
+  show('dead'); refreshBoost();
+}
+
+function missionLost(titleKey, info){
+  core.mode = 'dead'; state = 'dead'; Music.stop(); sfx.die(); shake = 10;
+  $('dTitle').innerHTML = L(titleKey); $('dInfo').textContent = info;
+  $('bCont').style.display = 'none'; show('dead'); refreshBoost();
+}
+
+function revive(){
+  continued = true; core.mode = 'orbit'; const R = rings[core.ring]; R.r = R.baseR; placeCore(); trail.length = 0;
+  if (LV.kind === 'chase') chase.y = core.y + H * .45;
+  state = 'play'; tapLock = .4; hide('dead'); Music.start(); refreshBoost();
+  popup(L('contP'), core.x, core.y - 40, 170, 30);
+}
+
+function levelComplete(){
+  state = 'done'; Music.stop(); sfx.win(); flash = .8; shake = 12; burst(core.x, core.y, 170, 60, 450);
+  let info, extra = '', title, next = L('next');
+  const first = !LV.side && !save.done[LV.n];
+  if (!LV.side) { save.done[LV.n] = 1; save.level = Math.max(save.level, LV.n + 1); }     // ilerleme: en ileri bölüm
+  if (LV.kind === 'normal') { dInc('levels'); if (LV.hasBoss) dInc('boss'); } else dInc('mission');
+  if (LV.kind !== 'normal') {
+    addStars(MREWARD[LV.kind]); save.crystals++;
+    title = L('won', mName(LV.kind).replace(' ', '<br>'));
+    if (LV.kind === 'ghost') {
+      const t = LV.t, best = save.ghost;
+      extra = best ? L('ghostNew', t.toFixed(1), best.time.toFixed(1)) : L('ghostSaved', t.toFixed(1));
+      save.ghost = {time:t, path:rec};
+    } else extra = L('cryTip');
+    if (LV.side) { save.races++; next = L('homeBtn'); }
+    info = L('infoMis', levelStars);
+  } else {
+    addStars(5); title = L('lvDone', LV.n);
+    if (LV.hasBoss && first) {                         // gezegen sadece bir bölüm İLK kez bitince doğar
+      const wd = worldOf(LV.n);
+      save.planets.push({lvl:LV.n, hue:(wd.hue + (LV.n * 37) % 60 - 30 + 360) % 360, size:13 + (LV.n % 3) * 3, ring:0, moon:0, atmo:0, crystal:0});
+      if (save.planets.length === 1) save.lastCollect = Date.now();
+      extra = L('planetNew');
+    } else extra = LV.hasBoss ? L('bhBeat') : L('bhNext');
+    info = `+${levelStars} ★`;
+  }
+  doneBonus = levelStars; persist();
+  setTimeout(() => {
+    $('dnTitle').innerHTML = title; $('dnInfo').textContent = info; $('dnExtra').textContent = extra; $('bNext').textContent = next;
+    $('bDouble').style.display = ''; show('done'); refreshBoost();
+  }, 650);
+}
+
+/* =========================================================
+   7) EFEKTLER
+   ========================================================= */
+function burst(x, y, h, n, sp){
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (.3 + Math.random() * .7);
+    particles.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:0, max:.4 + Math.random() * .5, h, sz:2 + Math.random() * 3}); }
+}
+function popup(text, x, y, h, size){ popups.push({text, x, y, h, size, t:0}); }
+function ringHue(R){
+  return R.type === 'ice' ? 195 : R.type === 'fire' ? 20 : R.type === 'twin' ? 275 : R.type === 'boss' ? 320 : R.type === 'portal' ? 170 : (hue + R.slot * 32) % 360;
+}
+const comboLvl = () => Math.min(combo, 10);
+const laserOn = o => { const b = 60 / bpm(); return ((time + o.off) % (3 * b)) < b; };      // 3 vuruşta 1 vuruş açık
+const laserWarn = o => { const b = 60 / bpm(), ph = (time + o.off) % (3 * b); return ph > b * 2.4; };
+/* Teğet doğrusunu ileriye doğru izler: hangi halkaya, ortasına ne kadar yakın girer, yolda engel var mı?
+   p: ibre konumu (0 kötü → 1 tam orta) · cls: perfect | catch | miss */
+function aimNow(ts){
+  const R0 = rings[core.ring], sg = Math.sign(R0.w), ux = -Math.sin(core.ang) * sg, uy = Math.cos(core.ang) * sg;
+  let best = null;
+  for (const T of rings) {
+    if (T.slot <= curSlot || T.slot > curSlot + 3 || T.faded) continue;
+    const dx = T.x - core.x, dy = T.y - core.y, al = dx * ux + dy * uy, pe = Math.abs(dx * uy - dy * ux);
+    if (al <= 0 || pe >= T.r) continue;
+    const t = al - Math.sqrt(T.r * T.r - pe * pe);                      // halkaya giriş mesafesi (px)
+    if (t > FLY * 1.45) continue;
+    if (!best || t < best.t) best = {T, t, pe};
+  }
+  // en yakın hedefe göre ibre konumu (ıskalasa bile ne kadar yakın olduğunu gösterir)
+  let near = 9;
+  for (const T of slotRings(curSlot + 1)) { const dx = T.x - core.x, dy = T.y - core.y;
+    if (dx * ux + dy * uy > 0) near = Math.min(near, Math.abs(dx * uy - dy * ux) / T.baseR); }
+  const pOf = x => 1 - Math.min(x, 1.6) / 1.6, at = d => ({ex:core.x + ux * d, ey:core.y + uy * d});
+  const nearT = slotRings(curSlot + 1).find(T => !T.faded) || null;
+  if (!best) return {p:Math.min(pOf(near), .3), cls:'miss', T:nearT, ...at(560)};
+  const {T, t, pe} = best, tt = t / FLY, rs = speedMul() * (ts || 1);
+  if (T.type === 'broken') {                                            // varınca boşluk orada olacak mı?
+    const hx = core.x + ux * t - T.x, hy = core.y + uy * t - T.y;
+    if (Math.abs(angDiff(Math.atan2(hy, hx), T.gap - T.w * .6 * rs * tt)) < .62) return {p:.15, cls:'miss', T, block:true, ...at(t)};
+  }
+  for (const o of obs) {
+    if (o.type === 'laser' && uy !== 0) { const d = (o.y - core.y) / uy;
+      if (d > 0 && d < t) { const b = 60 / bpm(); if (((time + d / FLY + o.off) % (3 * b)) < b) return {p:.15, cls:'miss', T, block:true, ...at(d)}; } }
+    if (o.type === 'ast' || o.type === 'met') for (let d = 0; d <= t; d += 12) {
+      const q = (d / FLY) * (ts || 1), ax = o.x + o.vx * q, ay = o.y + (o.vy || 0) * q; if (Math.hypot(core.x + ux * d - ax, core.y + uy * d - ay) < o.r + 8) return {p:.15, cls:'miss', T, block:true, ...at(d)}; }
+  }
+  const x = pe / T.baseR;
+  return {p:pOf(x), cls: x < LV.perfect ? 'perfect' : 'catch', T, ...at(t)};
+}
+
+/* =========================================================
+   8) GÜNCELLEME
+   ========================================================= */
+function update(dt){
+  time += dt; tapLock = Math.max(0, tapLock - dt); slowT = Math.max(0, slowT - dt);
+  const wd = worldOf(LV ? LV.n : save.level);
+  hue += (wd.hue + Math.min(combo, 8) * wd.shift - hue) * Math.min(1, dt * 3);   // kombo rengi canlandırır ama dünya rengini korur
+  if (banners.length) { banners[0].t += dt; if (banners[0].t > 2.4) banners.shift(); }
+  if (state === 'galaxy' || !LV) { updateFx(dt); return; }
+  const ts = slowT > 0 ? .4 : 1, rdt = dt * ts * speedMul();      // halkalar müziğin temposuyla döner
+  if (state === 'play') LV.t += dt;
+
+  rings.forEach((R, i) => {
+    if (R.type === 'ice') R.w = R.baseW * (1 + .5 * Math.sin(time * 2.2 + R.phase));
+    R.rot += R.w * rdt; R.pulse = Math.max(0, R.pulse - dt * 3);
+    if (R.type === 'broken') R.gap -= R.w * .6 * rdt;
+    if (R.type === 'boss') {
+      const s = .5 + .5 * Math.sin(time * 1.9 + R.phase);
+      R.r = R.baseR * (.7 + .3 * s);
+      R.flipT -= rdt;
+      if (R.flipT <= 0) { R.w = -R.w; R.flipT = bossFlip();
+        if (state === 'play' && core.mode === 'orbit' && core.ring === i) { shake = Math.max(shake, 8); sfx.flip(); popup(L('flip'), R.x, R.y, 0, 26); } }
+    }
+    if (R.type === 'fire') {
+      if (state === 'play' && core.mode === 'orbit' && core.ring === i) { R.r -= (4 + LV.diff * 4) * rdt; if (R.r < 28) { placeCore(); die('fire'); } }
+      else R.r += (R.baseR - R.r) * Math.min(1, dt * .8);
+    }
+  });
+  for (const o of obs) if (o.type === 'ast') { o.x += o.vx * dt * ts; o.rot += dt * 2; if (o.x < -40) o.x = W + 40; if (o.x > W + 40) o.x = -40; }
+    else if (o.type === 'met') { o.x += o.vx * dt * ts; o.y += o.vy * dt * ts; o.rot += dt * 3; }
+  if (LV.kind === 'meteor' && state === 'play') {               // Meteor Yağmuru: ekranın üstünden yağar
+    LV.metT -= dt * ts;
+    if (LV.metT <= 0) { LV.metT = .65 - LV.diff * .12; obs.push({type:'met', x:20 + Math.random() * (W - 40), y:cam.y - 40, r:10 + Math.random() * 7, vx:(Math.random() - .5) * 50, vy:230 + Math.random() * 110, rot:0}); }
+    obs = obs.filter(o => o.type !== 'met' || o.y < cam.y + H + 80);
+  }
+  if (LV.kind === 'stars' && state === 'play' && LV.t > HUNT.limit) missionLost('timeUp', L('needInfo', LV.got, HUNT.need));
+
+  if (core.mode === 'orbit' && state !== 'dead') { const R = rings[core.ring]; core.ang += R.w * rdt; placeCore(); }
+  else if (core.mode === 'fly') {
+    core.fly += dt;
+    const sub = 4, sdt = dt / sub;
+    for (let k = 0; k < sub && core.mode === 'fly'; k++) {
+      const px = core.x, py = core.y; core.x += core.vx * sdt; core.y += core.vy * sdt;
+      for (const s of starsArr) if (!s.got && Math.hypot(core.x - s.x, core.y - s.y) < 28) { s.got = true; addStars(1); LV.got++; sfx.star(); popup('+1★', s.x, s.y - 20, 48, 22); burst(s.x, s.y, 48, 10, 160); }
+      for (let i = 0; i < rings.length; i++) {
+        const R = rings[i]; if (R.slot <= curSlot || R.slot > curSlot + 3 || R.faded) continue;
+        const d0 = Math.hypot(px - R.x, py - R.y), d1 = Math.hypot(core.x - R.x, core.y - R.y);
+        if (d0 > R.r && d1 <= R.r) {
+          if (R.type === 'broken' && Math.abs(angDiff(Math.atan2(core.y - R.y, core.x - R.x), R.gap)) < .62) {
+            if (!R.passed) { R.passed = true; popup(L('gapP'), core.x, core.y - 30, 0, 24); } continue;
+          }
+          capture(i); break;
+        }
+      }
+      if (core.mode !== 'fly') break;
+      for (const o of obs) {
+        if ((o.type === 'ast' || o.type === 'met') && Math.hypot(core.x - o.x, core.y - o.y) < o.r + 7) { die(o.type); break; }
+        if (o.type === 'laser' && laserOn(o) && (py - o.y) * (core.y - o.y) <= 0) { die('laser'); break; }
+      }
+    }
+    if (core.mode === 'fly') { const sy = core.y - cam.y; if (core.x < -40 || core.x > W + 40 || sy > H + 60 || sy < -260 || core.fly > 1.5) die(); }
+  }
+
+  // Görevler
+  if (state === 'play' && LV.kind === 'alien') {        // lastik bant: çok öndeysen uzaylı hızlanır, gerideysen yavaşlar
+    const gap = curSlot - alien.p, T = alien.T * (gap > 1.5 ? .65 : gap < -1.5 ? 1.45 : 1);
+    if (alien.delay > 0) alien.delay -= dt; else alien.p += rdt / T;
+    if (alien.p >= lastSlot) missionLost('alienWon', L('alienTip'));
+  }
+  if (LV.kind === 'alien') {
+    const a = Math.min(lastSlot - 1e-3, alien.p), s0 = Math.floor(a), f = a - s0;
+    const A = slotRings(s0)[0], B = slotRings(s0 + 1)[0], e = f * f * (3 - 2 * f);
+    alien.x = A.x + (B.x - A.x) * e + Math.sin(f * Math.PI) * 30; alien.y = A.y + (B.y - A.y) * e;
+  }
+  if (state === 'play' && LV.kind === 'chase') {        // alttan yükselen Kara Delik dalgası
+    if (chase.delay > 0) chase.delay -= dt;
+    else { let v = chase.v * (1 + LV.t * .012) * ts; if (chase.y - core.y > H * .45) v *= 2.4; chase.y -= v * dt; }
+    if (core.mode !== 'dead' && core.y + 6 > chase.y) die('wave');
+  }
+  if (state === 'play' && LV.kind === 'ghost') {        // kaydet + hayaletle karşılaştır
+    recT += dt; while (recT >= .1) { recT -= .1; rec.push([core.x | 0, core.y | 0, curSlot]); }
+    if (save.ghost && LV.t > save.ghost.time) missionLost('ghostWon', L('ghostTip', save.ghost.time.toFixed(1)));
+  }
+
+  // Yardım modu: "şimdi dokunursam ne olur?" — her karede hesaplanır
+  aim.show = save.assist && state === 'play' && core.mode === 'orbit';
+  if (aim.show) { const r = aimNow(ts); aim.cls = r.cls; aim.ex = r.ex; aim.ey = r.ey; aim.T = r.T; aim.block = !!r.block; aim.p += (r.p - aim.p) * Math.min(1, dt * 14); }
+
+  aimHint = false;
+  if (LV.easy && save.tutorial && core.mode === 'orbit' && state === 'play') {
+    const R = rings[core.ring], s = Math.sign(R.w), ux = -Math.sin(core.ang) * s, uy = Math.cos(core.ang) * s;
+    for (const T of slotRings(curSlot + 1)) { const dx = T.x - core.x, dy = T.y - core.y;
+      if (dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) < T.r * .3) aimHint = true; }
+  }
+
+  const maxTrail = 14 + comboLvl() * 7;
+  if (core.mode !== 'dead') { trail.push({x:core.x, y:core.y}); while (trail.length > maxTrail) trail.shift(); }
+  else if (trail.length) trail.splice(0, 2);
+  if (skin().style === 'spark' && core.mode !== 'dead' && Math.random() < .7)
+    particles.push({x:core.x, y:core.y, vx:(Math.random() - .5) * 90, vy:(Math.random() - .5) * 90, life:0, max:.35, h:18 + Math.random() * 30, sz:2});
+
+  let ty = rings[core.ring].y - H * (LV.kind === 'chase' ? .5 : .66);
+  if (core.mode === 'fly') ty = Math.min(ty, core.y - H * .42);
+  cam.y += (ty - cam.y) * Math.min(1, dt * 5);
+  updateFx(dt);
+}
+function updateFx(dt){
+  for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .96; p.vy *= .96; if (p.life > p.max) particles.splice(i, 1); }
+  for (let i = pulses.length - 1; i >= 0; i--) { pulses[i].t += dt / .45; if (pulses[i].t >= 1) pulses.splice(i, 1); }
+  for (let i = popups.length - 1; i >= 0; i--) { const p = popups[i]; p.t += dt; p.y -= 40 * dt; if (p.t > .9) popups.splice(i, 1); }
+  shake = Math.max(0, shake - dt * 45); flash = Math.max(0, flash - dt * 2.5);
+}
+
+/* =========================================================
+   9) ÇİZİM
+   ========================================================= */
+const FONT = '"Segoe UI",system-ui,sans-serif';
+function arcS(x, y, r, h, s, l, w, a, a0 = 0, a1 = 6.2832){ ctx.strokeStyle = `hsla(${h | 0},${s}%,${l}%,${a})`; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke(); }
+
+function drawBackground(){
+  const c = comboLvl(), sat = 55 + c * 4.5, lt = 7 + c * 1.3, g2 = worldOf(LV ? LV.n : save.level).g2;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, `hsl(${(hue + 360) % 360},${sat}%,${lt}%)`); g.addColorStop(1, `hsl(${(hue + g2 + 360) % 360},${sat}%,${lt * .35}%)`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  const par = -cam.y * .08, sp = H + 400, wrapY = v => ((v % sp) + sp) % sp - 200;
+  drawGlow(hue + 30, 85, 50, W * .2, wrapY(H * .3 + par), 380, .16 + c * .025);
+  drawGlow(hue - 60, 85, 50, W * .85, wrapY(H * .75 + par * 1.3), 420, .14 + c * .025);
+  ctx.fillStyle = '#fff'; const span = H + 40;
+  for (const d of bgDots) { const y = ((d.y - cam.y * d.d * .25) % span + span) % span - 20; ctx.globalAlpha = .25 + d.d * .5; ctx.fillRect(d.x, y, d.s, d.s); }
+  const fx = worldOf(LV ? LV.n : save.level).fx, sp2 = H + 60;
+  if (fx !== 'none' && state !== 'galaxy') for (const d of fxDots) {
+    if (fx === 'snow') { const y = ((d.y + time * 40 * d.v - cam.y * .3) % sp2 + sp2) % sp2 - 30, x = d.x + Math.sin(time + d.p) * 12;
+      ctx.globalAlpha = .55; ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.arc(x, y, d.s, 0, 6.2832); ctx.fill(); }
+    else if (fx === 'ember') { const y = ((d.y - time * 60 * d.v - cam.y * .3) % sp2 + sp2) % sp2 - 30, x = d.x + Math.sin(time * 2 + d.p) * 8;
+      ctx.globalAlpha = .5 + .4 * Math.sin(time * 6 + d.p); ctx.fillStyle = '#ff8a3a'; ctx.fillRect(x, y, d.s, d.s); }
+    else { const y = ((d.y + time * 12 * d.v - cam.y * .3) % sp2 + sp2) % sp2 - 30, x = (d.x + time * 8 * d.v) % W;
+      ctx.globalAlpha = .4; ctx.fillStyle = '#b9a6d9'; ctx.save(); ctx.translate(x, y); ctx.rotate(time * d.v + d.p); ctx.fillRect(-d.s * 1.6, -d.s * .6, d.s * 3.2, d.s * 1.2); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawRing(R, i){
+  const sy = R.y - cam.y; if (sy < -R.r - 80 || sy > H + R.r + 80) return;
+  const rr = R.r * (1 + R.pulse * .1), cur = i === core.ring, next = R.slot === curSlot + 1 && state === 'play';
+  let a = R.slot < curSlot ? .22 : (cur || next) ? 1 : .55; if (R.faded) a = .15;
+  const h = ringHue(R);
+  ctx.globalCompositeOperation = 'lighter';
+  if (R.type === 'boss') {
+    const warn = R.flipT < .45 && Math.sin(time * 40) > 0;
+    drawGlow(285, 90, 45, R.x, R.y, rr * 1.7, .55 * a);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(R.x, R.y, rr * .42, 0, 6.2832); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 4; k++) { const st = R.rot * (1.6 + k * .3) + k * 1.7; arcS(R.x, R.y, rr * (.46 + k * .05), 18 + k * 14, 100, 58, 3, .55 * a, st, st + 1.7); }
+    const wh = warn ? 0 : 320, l = warn ? 95 : 62;
+    arcS(R.x, R.y, rr, wh, 100, l, 16, .1 * a); arcS(R.x, R.y, rr, wh, 100, l, 7, .32 * a); arcS(R.x, R.y, rr, wh, 100, l + 10, 3, a);
+  } else if (R.type === 'portal') {
+    drawGlow(170, 100, 60, R.x, R.y, rr * 2.2, .55 * a);
+    for (let k = 0; k < 3; k++) { const st = R.rot * 2 + k * 2.09; arcS(R.x, R.y, rr * (.35 + k * .2), 170, 100, 75, 3, .7 * a, st, st + 2.2); }
+    arcS(R.x, R.y, rr, 170, 100, 70, 12, .15 * a); arcS(R.x, R.y, rr, 170, 100, 85, 3, a);
+  } else if (R.type === 'broken') {
+    const g0 = R.gap + .62, g1 = R.gap + 6.2832 - .62;
+    arcS(R.x, R.y, rr, h, 100, 60, 16, .09 * a, g0, g1); arcS(R.x, R.y, rr, h, 100, 60, 7, .28 * a, g0, g1); arcS(R.x, R.y, rr, h, 100, 72, 2.5, .95 * a, g0, g1);
+    ctx.fillStyle = `rgba(255,80,80,${.8 * a})`;
+    [g0, g1].forEach(t => { ctx.beginPath(); ctx.arc(R.x + Math.cos(t) * rr, R.y + Math.sin(t) * rr, 4, 0, 6.2832); ctx.fill(); });
+  } else {
+    let l = 60, heat = 0;
+    if (R.type === 'fire') { heat = Math.max(0, 1 - (R.r - 28) / (R.baseR - 28)); l = 55 + Math.sin(time * 18 + R.phase) * 6;
+      drawGlow(20 - heat * 20, 100, 50, R.x, R.y, rr * 1.2, (.12 + heat * .35) * a); }
+    if (R.type === 'ice') l = 78;
+    arcS(R.x, R.y, rr, h - heat * 20, 100, l, 16, .09 * a); arcS(R.x, R.y, rr, h - heat * 20, 100, l, 7, .28 * a); arcS(R.x, R.y, rr, h - heat * 20, 100, l + 12, 2.5, .95 * a);
+    if (R.type === 'ice') { ctx.strokeStyle = `rgba(220,250,255,${.7 * a})`; ctx.lineWidth = 2;
+      for (let k = 0; k < 6; k++) { const t = R.rot * .3 + k * 1.047; ctx.beginPath(); ctx.moveTo(R.x + Math.cos(t) * (rr - 9), R.y + Math.sin(t) * (rr - 9)); ctx.lineTo(R.x + Math.cos(t) * (rr + 9), R.y + Math.sin(t) * (rr + 9)); ctx.stroke(); } }
+  }
+  ctx.strokeStyle = `rgba(255,255,255,${.75 * a})`; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) { const st = R.rot + k * 2.094; if (R.type === 'broken' && Math.abs(angDiff(st + .11, R.gap)) < .75) continue; ctx.beginPath(); ctx.arc(R.x, R.y, rr, st, st + .22); ctx.stroke(); }
+  if (next && !R.faded) {
+    const p = .5 + .5 * Math.sin(time * 6);
+    ctx.strokeStyle = `rgba(255,255,255,${.35 + p * .35})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(R.x, R.y, R.baseR * LV.perfect, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(R.x - 8, R.y); ctx.lineTo(R.x + 8, R.y); ctx.moveTo(R.x, R.y - 8); ctx.lineTo(R.x, R.y + 8); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  if ((R.type === 'boss' || R.type === 'portal') && (next || cur)) {
+    ctx.fillStyle = R.type === 'boss' ? '#ff8ae6' : '#8affef'; ctx.font = `800 20px ${FONT}`; ctx.textAlign = 'center';
+    ctx.fillText(R.type === 'boss' ? L('bhLabel') : L('exit'), R.x, R.y - rr - 22);
+  }
+}
+
+function drawObstacles(){
+  for (const o of obs) {
+    const sy = o.y - cam.y; if (sy < -60 || sy > H + 60) continue;
+    if (o.type === 'met') {                                           // ateşli kuyruklu meteor
+      ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(o.x, o.y, o.x - o.vx * .25, o.y - o.vy * .25);
+      g.addColorStop(0, 'rgba(255,170,80,.9)'); g.addColorStop(1, 'rgba(255,80,40,0)'); ctx.strokeStyle = g; ctx.lineWidth = o.r * 1.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x - o.vx * .25, o.y - o.vy * .25); ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+    }
+    if (o.type === 'ast' || o.type === 'met') {
+      ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
+      ctx.fillStyle = '#5b4a5e'; ctx.strokeStyle = '#ff9c6b'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let k = 0; k < 9; k++) { const a = k * .698, r = o.r * (.8 + ((k * 37) % 5) * .06); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3e3142'; ctx.beginPath(); ctx.arc(o.r * .25, -o.r * .2, o.r * .25, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    } else {
+      const on = laserOn(o), warn = !on && laserWarn(o);
+      ctx.fillStyle = '#ff5ce1'; ctx.fillRect(0, o.y - 9, 14, 18); ctx.fillRect(W - 14, o.y - 9, 14, 18);
+      if (on) { ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255,60,140,.25)'; ctx.fillRect(14, o.y - 8, W - 28, 16);
+        ctx.fillStyle = '#ffd1ec'; ctx.fillRect(14, o.y - 2, W - 28, 4); ctx.globalCompositeOperation = 'source-over'; }
+      else { ctx.strokeStyle = warn ? 'rgba(255,92,225,.85)' : 'rgba(255,92,225,.3)'; ctx.lineWidth = warn ? 2 : 1; ctx.setLineDash([6, 8]);
+        ctx.beginPath(); ctx.moveTo(14, o.y); ctx.lineTo(W - 14, o.y); ctx.stroke(); ctx.setLineDash([]); }
+    }
+  }
+}
+
+function drawTrail(){
+  const sk = skin(), n = trail.length; if (n < 2) return;
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let i = 1; i < n; i++) {
+    const a = trail[i - 1], b = trail[i], t = i / n;
+    if (sk.style === 'dash' && (i >> 1) % 2) continue;
+    const h = sk.style === 'rainbow' ? (time * 240 + i * 14) % 360 : sk.h;
+    ctx.strokeStyle = `hsla(${h | 0},${sk.s}%,${sk.l}%,${t * .9})`;
+    if (sk.style === 'twin') {
+      const dx = b.x - a.x, dy = b.y - a.y, Ln = Math.hypot(dx, dy) || 1, nx = -dy / Ln, ny = dx / Ln, o = Math.sin(i * .55 - time * 12) * 7 * t;
+      ctx.lineWidth = 3 * t + 1;
+      ctx.beginPath(); ctx.moveTo(a.x + nx * o, a.y + ny * o); ctx.lineTo(b.x + nx * o, b.y + ny * o); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x - nx * o, a.y - ny * o); ctx.lineTo(b.x - nx * o, b.y - ny * o); ctx.stroke();
+    } else { ctx.lineWidth = (sk.style === 'comet' ? 14 : 8) * t + 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    if (sk.style === 'comet' && i % 3 === 0) drawGlow(sk.h, 100, 70, b.x, b.y, 18 * t + 4, .5 * t);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawCore(){
+  if (core.mode === 'dead') return;
+  const sk = skin(), h = sk.style === 'rainbow' ? (time * 240) % 360 : sk.h;
+  ctx.globalCompositeOperation = 'lighter'; drawGlow(h, 100, sk.l, core.x, core.y, 36 + comboLvl() * 2, .95);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(core.x, core.y, 7, 0, 6.2832); ctx.fill();
+  if (shieldArmed) { ctx.strokeStyle = 'rgba(125,249,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(core.x, core.y, 15 + Math.sin(time * 8) * 2, 0, 6.2832); ctx.stroke(); }
+}
+
+function drawMissionActors(){
+  if (!LV) return;
+  if (LV.kind === 'alien') {
+    ctx.globalCompositeOperation = 'lighter'; drawGlow(110, 100, 55, alien.x, alien.y, 34, .9);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#b6ff5c'; ctx.beginPath(); ctx.ellipse(alien.x, alien.y, 10, 7, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#06020f'; ctx.beginPath(); ctx.arc(alien.x - 4, alien.y - 1, 2, 0, 6.2832); ctx.arc(alien.x + 4, alien.y - 1, 2, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#b6ff5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(alien.x - 5, alien.y - 6); ctx.lineTo(alien.x - 9, alien.y - 14); ctx.moveTo(alien.x + 5, alien.y - 6); ctx.lineTo(alien.x + 9, alien.y - 14); ctx.stroke();
+  }
+  if (LV.kind === 'ghost' && save.ghost && state !== 'done') {
+    const P = save.ghost.path, q = P[Math.min(P.length - 1, Math.floor(LV.t * 10))];
+    if (q) { ctx.globalAlpha = .45; ctx.globalCompositeOperation = 'lighter'; drawGlow(0, 0, 100, q[0], q[1], 30, .7);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  if (LV.kind === 'chase') {
+    const top = chase.y; if (top - cam.y > H + 40) return;
+    const g = ctx.createLinearGradient(0, top - 30, 0, top + 260);
+    g.addColorStop(0, 'rgba(120,0,160,0)'); g.addColorStop(.12, 'rgba(60,0,90,.85)'); g.addColorStop(1, 'rgba(5,0,12,1)');
+    ctx.fillStyle = g; ctx.fillRect(0, top - 30, W, cam.y + H - top + 60);
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,92,225,.9)'; ctx.lineWidth = 4; ctx.beginPath();
+    for (let x = 0; x <= W; x += 12) ctx.lineTo(x, top + Math.sin(x * .03 + time * 5) * 8 + Math.sin(x * .07 - time * 3) * 4);
+    ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+function drawWorld(){
+  for (let i = 0; i < rings.length; i++) drawRing(rings[i], i);
+  drawObstacles();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of pulses) arcS(p.x, p.y, p.r * (1 + p.t * (p.perfect ? .9 : .5)), p.h, 100, p.perfect ? 80 : 65, 8 * (1 - p.t), 1 - p.t);
+  for (const s of starsArr) if (!s.got) { const sz = 34 + Math.sin(time * 4 + s.b) * 4; ctx.drawImage(starSprite, s.x - sz / 2, s.y - sz / 2, sz, sz); }
+  ctx.globalCompositeOperation = 'source-over';
+  drawAim(); drawTrail(); drawMissionActors(); drawCore();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of particles) { const k = 1 - p.life / p.max; ctx.fillStyle = `hsla(${p.h | 0},100%,65%,${k})`; ctx.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz); }
+  ctx.textAlign = 'center';
+  for (const p of popups) { ctx.fillStyle = `hsla(${p.h | 0},100%,75%,${1 - p.t / .9})`; ctx.font = `900 ${p.size}px ${FONT}`; ctx.fillText(p.text, p.x, p.y); }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawHUD(){
+  const mis = LV.kind !== 'normal';
+  ctx.fillStyle = '#fff'; ctx.font = `800 22px ${FONT}`;
+  ctx.textAlign = 'left'; ctx.fillText(mis ? mName(LV.kind) : L('level', LV.n), 24, 50);
+  ctx.font = `600 13px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(`${wName(LV.n)} · ♪ ${bpm()} BPM`, 24, 70);
+  ctx.font = `800 22px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = '#ffe08a'; ctx.fillText(`★ ${save.stars}`, W - 24, 50);
+  const N = LV.hasBoss ? lastSlot - 1 : lastSlot, prog = state === 'done' ? N : Math.min(curSlot, N), gap = Math.min(30, 300 / N), x0 = W / 2 - gap * (N - 1) / 2;
+  for (let i = 0; i < N; i++) {
+    const end = i === N - 1, on = i < prog, ec = LV.hasBoss ? '#ff5ce1' : '#8affef';
+    ctx.beginPath(); ctx.arc(x0 + i * gap, 96, end ? 8 : 5.5, 0, 6.2832);
+    ctx.fillStyle = on ? (end ? ec : '#7df9ff') : 'rgba(255,255,255,.18)'; ctx.fill();
+    if (end && !on) { ctx.strokeStyle = ec; ctx.lineWidth = 2; ctx.stroke(); }
+  }
+  let y0 = 138;
+  if (LV.kind === 'alien' || (LV.kind === 'ghost' && save.ghost)) {
+    const bx = 60, bw = W - 120, by = 118, me = curSlot / lastSlot;
+    let other, oc, on;
+    if (LV.kind === 'alien') { other = Math.min(1, alien.p / lastSlot); oc = '#b6ff5c'; on = L('alien'); }
+    else { const P = save.ghost.path, q = P[Math.min(P.length - 1, Math.floor(LV.t * 10))]; other = q ? q[2] / lastSlot : 0; oc = '#ffffff'; on = L('ghost'); }
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(bx, by, bw, 6);
+    ctx.fillStyle = oc; ctx.beginPath(); ctx.arc(bx + bw * other, by + 3, 8, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#7df9ff'; ctx.beginPath(); ctx.arc(bx + bw * me, by + 3, 8, 0, 6.2832); ctx.fill();
+    ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = '#7df9ff'; ctx.fillText(L('you'), bx, by + 26);
+    ctx.textAlign = 'right'; ctx.fillStyle = oc; ctx.fillText(on, bx + bw, by + 26); y0 = 176;
+  }
+  if (LV.kind === 'stars') { ctx.textAlign = 'center'; ctx.font = `900 20px ${FONT}`; ctx.fillStyle = LV.got >= HUNT.need ? '#5cff9d' : '#ffe08a';
+    ctx.fillText(L('huntHud', LV.got, HUNT.need, Math.max(0, HUNT.limit - LV.t).toFixed(0)), W / 2, y0 - 4); y0 += 22; }
+  if (LV.kind === 'ghost') { ctx.textAlign = 'center'; ctx.font = `800 16px ${FONT}`; ctx.fillStyle = '#fff';
+    ctx.fillText(`${LV.t.toFixed(1)} ${L('sec')}${save.ghost ? ' / ' + save.ghost.time.toFixed(1) : ''}`, W / 2, y0 - 4); y0 += 18; }
+  if (LV.kind === 'chase' && state === 'play') {
+    const d = chase.y - core.y, k = Math.max(0, Math.min(1, 1 - (d - 60) / (H * .5)));
+    if (k > 0) { const g = ctx.createLinearGradient(0, H, 0, H * .55); g.addColorStop(0, `rgba(255,30,120,${.45 * k})`); g.addColorStop(1, 'rgba(255,30,120,0)'); ctx.fillStyle = g; ctx.fillRect(0, H * .55, W, H * .45); }
+  }
+  if (combo >= 2) {
+    ctx.textAlign = 'center'; ctx.font = `900 26px ${FONT}`; ctx.fillStyle = `hsl(${(hue + 40 + 360) % 360},100%,72%)`;
+    const layer = ['', L('lay1'), L('lay2'), L('lay3')][musicLayer()];
+    ctx.fillText(L('combo', combo), W / 2, y0);
+    if (layer) { ctx.font = `700 14px ${FONT}`; ctx.fillText('♪ ' + layer, W / 2, y0 + 20); }
+  }
+  if (slowT > 0) { ctx.textAlign = 'center'; ctx.font = `800 18px ${FONT}`; ctx.fillStyle = '#ffd25a'; ctx.fillText(L('slow', slowT.toFixed(1)), W / 2, H - 110); }
+  if (aimHint) {
+    const p = .5 + .5 * Math.sin(time * 10), hx = W / 2, hy = H - 200;
+    ctx.textAlign = 'center'; ctx.font = `900 30px ${FONT}`; ctx.fillStyle = `rgba(255,255,255,${.7 + p * .3})`; ctx.fillText(L('tapNow'), hx, hy - 50);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 16 + p * 14, 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, 9, 0, 6.2832); ctx.fill();
+  } else if (LV.easy && save.tutorial && state === 'play' && core.mode === 'orbit') {
+    ctx.textAlign = 'center'; ctx.font = `700 17px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(L('tapHint'), W / 2, H - 200);
+  }
+  const b = banners[0];
+  if (b) {
+    const a = Math.min(1, b.t * 4, (2.4 - b.t) * 3);
+    ctx.fillStyle = `rgba(6,2,15,${.6 * a})`; ctx.fillRect(0, H * .42 - 52, W, 96);
+    ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.font = `900 30px ${FONT}`; ctx.fillText(b.title, W / 2, H * .42);
+    if (b.sub) { ctx.font = `600 17px ${FONT}`; ctx.fillStyle = `rgba(125,249,255,${a})`; ctx.fillText(b.sub, W / 2, H * .42 + 28); }
+  }
+}
+
+/* ---------- Yardım modu: hedef kilidi (oyunun içinde, gözün baktığı yerde) ----------
+   1) Nişan ışını: çekirdekten gideceği noktaya akan kesik çizgi
+   2) Hedef çerçevesi: halkanın merkezinde 4 köşeli nişangâh; nişan iyileştikçe daralır, tam ortada kilitlenir */
+const ACOL = {perfect:'#5cff9d', catch:'#ffd25a', miss:'#ff4d6d'};
+function bracket(x, y, s, rot, col, w){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+  const k = s * .45;
+  for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(-s, -s + k); ctx.lineTo(-s, -s); ctx.lineTo(-s + k, -s); ctx.stroke(); }
+  ctx.restore();
+}
+function drawAim(){
+  if (!aim.show || !save.assist) return;
+  const col = ACOL[aim.cls], lock = aim.cls === 'perfect';
+  // 1) Nişan ışını
+  const len = Math.hypot(aim.ex - core.x, aim.ey - core.y), fade = ctx.createLinearGradient(core.x, core.y, aim.ex, aim.ey);
+  fade.addColorStop(0, col); fade.addColorStop(1, aim.block || aim.cls === 'miss' ? 'rgba(255,77,109,.15)' : col);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = .18; ctx.strokeStyle = col; ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(aim.ex, aim.ey); ctx.stroke();
+  ctx.globalAlpha = .95; ctx.strokeStyle = fade; ctx.lineWidth = 3; ctx.setLineDash([12, 9]); ctx.lineDashOffset = -time * 140;
+  ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(aim.ex, aim.ey); ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  // ışının ucu: halkaya değdiği nokta ya da engel
+  if (aim.block) {
+    ctx.strokeStyle = ACOL.miss; ctx.lineWidth = 4; const z = 11;
+    ctx.beginPath(); ctx.moveTo(aim.ex - z, aim.ey - z); ctx.lineTo(aim.ex + z, aim.ey + z); ctx.moveTo(aim.ex + z, aim.ey - z); ctx.lineTo(aim.ex - z, aim.ey + z); ctx.stroke();
+  } else if (aim.cls !== 'miss' && len > 0) {
+    drawGlow(lock ? 140 : 45, 100, 60, aim.ex, aim.ey, 22, .9);
+  }
+  // 2) Hedef çerçevesi
+  const T = aim.T;
+  if (T) {
+    const size = T.baseR * (.3 + (1 - aim.p) * .85), rot = lock ? Math.PI / 4 + Math.sin(time * 10) * .04 : (1 - aim.p) * .6;
+    ctx.globalAlpha = .25; bracket(T.x, T.y, size + 6, rot, col, 9); ctx.globalAlpha = 1;
+    bracket(T.x, T.y, size, rot, col, 3.5);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(T.x, T.y, lock ? 6 : 3.5, 0, 6.2832); ctx.fill();
+    if (lock) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = .6 + .4 * Math.sin(time * 14);
+      ctx.beginPath(); ctx.arc(T.x, T.y, size * 1.5 + 6, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.textAlign = 'center'; ctx.font = `900 15px ${FONT}`; ctx.fillStyle = col;
+    ctx.fillText(L(lock ? 'aPerfect' : aim.block ? 'aBlock' : aim.cls === 'catch' ? 'aCatch' : 'aMiss'), T.x, T.y - T.r - (T.type === 'boss' || T.type === 'portal' ? 48 : 16));   // yazı halkanın üstünde, ışınla çakışmaz
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- Galaksi görünümü ---------- */
+const GC = () => ({x:W / 2, y:H * .4});
+function planetPos(k, n){
+  const c = GC(), gap = n > 1 ? Math.min(32, 175 / (n - 1)) : 0, rad = 80 + k * gap, a = k * 1.7 + time * (.3 / (1 + k * .25));
+  return {x:c.x + Math.cos(a) * rad, y:c.y + Math.sin(a) * rad * .62, rad};
+}
+function drawGalaxy(){
+  const c = GC(), P = save.planets;
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(40, 100, 60, c.x, c.y, 150, .85); drawGlow(300, 90, 55, c.x, c.y, 340, .22);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(c.x, c.y, 28, 0, 6.2832); ctx.fill();
+  P.forEach((p, k) => { const q = planetPos(k, P.length); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, q.rad, q.rad * .62, 0, 0, 6.2832); ctx.stroke(); });
+  P.forEach((p, k) => {
+    const q = planetPos(k, P.length), r = p.size * 1.35;
+    if (p.atmo) { ctx.globalCompositeOperation = 'lighter'; drawGlow(p.hue, 90, 60, q.x, q.y, r * 2.4, .6); ctx.globalCompositeOperation = 'source-over'; }
+    const g = ctx.createRadialGradient(q.x - r * .4, q.y - r * .4, r * .2, q.x, q.y, r);
+    g.addColorStop(0, `hsl(${p.hue},80%,72%)`); g.addColorStop(1, `hsl(${p.hue},70%,28%)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.2832); ctx.fill();
+    if (p.ring) { ctx.strokeStyle = `hsla(${p.hue + 40},90%,75%,.9)`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 1.8, r * .5, -.35, 0, 6.2832); ctx.stroke(); }
+    if (p.crystal) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(140,255,240,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 2.2, r * .7, .5, 0, 6.2832); ctx.stroke();
+      drawGlow(170, 100, 75, q.x + Math.cos(time * 3) * r * 2.2, q.y + Math.sin(time * 3) * r * .7, 8, .9); ctx.globalCompositeOperation = 'source-over'; }
+    if (p.moon) { const ma = time * 1.5 + k; ctx.fillStyle = '#d8d8e8'; ctx.beginPath(); ctx.arc(q.x + Math.cos(ma) * r * 1.9, q.y + Math.sin(ma) * r * 1.1, 4, 0, 6.2832); ctx.fill(); }
+    if (k === selPlanet) { ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, r + 8 + Math.sin(time * 5) * 2, 0, 6.2832); ctx.stroke(); }
+  });
+  if (!P.length) { ctx.textAlign = 'center'; ctx.font = `700 18px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fillText(L('galEmpty1'), c.x, c.y + 80); ctx.fillText(L('galEmpty2'), c.x, c.y + 104); }
+}
+
+function render(){
+  drawBackground();
+  if (state === 'galaxy') { drawGalaxy(); return; }
+  const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
+  ctx.save(); ctx.translate(sx, -cam.y + sy); drawWorld(); ctx.restore();
+  if (LV && LV.kind === 'dark' && state !== 'home') {               // sadece çekirdeğin ışığı + her vuruşta kısa aydınlanma
+    const b = 60 / bpm(), ph = (time % b) / b, beat = Math.max(0, 1 - ph * 3.5), a = .95 - beat * .55;
+    const cx = core.x, cy = core.y - cam.y, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 300);
+    g.addColorStop(0, 'rgba(2,0,8,0)'); g.addColorStop(.5, 'rgba(2,0,8,0)'); g.addColorStop(1, `rgba(2,0,8,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * .28})`; ctx.fillRect(0, 0, W, H); }
+  if (state !== 'home') drawHUD();
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  update(dt); Music.tick(); render(); requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   10) GALAKSİ (meta): gezegen geliştirme + zamanla yıldız
+   ========================================================= */
+const UPS = [
+  {k:'ring',    t:'upRing', cost:40,  rate:1},
+  {k:'moon',    t:'upMoon', cost:90,  rate:2},
+  {k:'atmo',    t:'upAtmo', cost:160, rate:3},
+  {k:'crystal', t:'upCry',  cost:0,   rate:5, cry:true},
+];
+const planetRate = p => 1 + UPS.reduce((a, u) => a + (p[u.k] ? u.rate : 0), 0);
+const galaxyRate = () => save.planets.reduce((a, p) => a + planetRate(p), 0);
+const pending = () => Math.floor(Math.min(8 * 3600e3, Date.now() - save.lastCollect) / 60000 * galaxyRate());
+function renderGalaxy(){
+  $('gStars').textContent = `★ ${save.stars}`; $('gCry').textContent = L('cry', save.crystals);
+  $('gRate').textContent = save.planets.length ? L('galRate', galaxyRate()) : '';
+  $('bCollect').textContent = L('collect', pending()); $('bCollect').style.display = save.planets.length ? '' : 'none';
+  const p = save.planets[selPlanet];
+  if (!p) { $('pName').textContent = L('noPlanet'); $('ups').innerHTML = ''; return; }
+  $('pName').textContent = L('planet', selPlanet + 1, p.lvl, planetRate(p));
+  $('ups').innerHTML = UPS.map(u => `<button data-k="${u.k}" class="${p[u.k] ? 'have' : ''}">${L(u.t)}<small>${p[u.k] ? L('added') : u.cry ? L('oneCry') : '★ ' + u.cost} · +${u.rate}${L('perMin')}</small></button>`).join('');
+}
+$('ups').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const p = save.planets[selPlanet], u = UPS.find(x => x.k === b.dataset.k);
+  if (p[u.k]) return;
+  if (u.cry ? save.crystals < 1 : save.stars < u.cost) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
+    toast(u.cry ? L('cryWhere') : L('noStars')); return; }
+  if (u.cry) save.crystals--; else save.stars -= u.cost;
+  p[u.k] = 1; persist(); sfx.buy(); renderGalaxy();
+});
+$('bCollect').onclick = () => { const n = pending(); save.stars += n; save.lastCollect = Date.now(); persist(); sfx.star(); toast(L('collected', n)); renderGalaxy(); };
+
+/* =========================================================
+   11) MAĞAZA (demo) — gerçek ödeme APK'da Google Play ile bağlanır
+   ========================================================= */
+const PACKS = [
+  {id:'free',    price:'', ad:true, give(){ save.stars += 100; }},
+  {id:'starter', price:'$1.99', once:true, hot:true, give(){ save.noAds = true; if (!save.owned.includes('nova')) save.owned.push('nova'); save.stars += 500; save.shield += 3; }},
+  {id:'noads',   price:'$2.99', once:true, give(){ save.noAds = true; }},
+  {id:'galaxy',  price:'$1.99', give(){ save.crystals += 3; save.stars += 1000; }},
+  {id:'boost',   price:'$0.99', give(){ save.shield += 5; save.slow += 5; }},
+  {id:'s500',    price:'$0.99', give(){ save.stars += 500; }},
+  {id:'s1500',   price:'$2.49', give(){ save.stars += 1500; }},
+  {id:'s5000',   price:'$6.99', give(){ save.stars += 5000; }},
+];
+const ownedPack = p => p.once && ((p.id === 'starter' && save.starter) || (p.id === 'noads' && save.noAds));
+function renderShop(){
+  $('sStars').textContent = `★ ${save.stars}`;
+  $('packs').innerHTML = PACKS.map(p => `<div class="item${p.hot ? ' hot' : ''}"><div><b>${D().P[p.id][0]}</b><span>${D().P[p.id][1]}</span></div>
+    <button class="p${p.ad ? ' adp' : ''}${ownedPack(p) ? ' done' : ''}" data-id="${p.id}">${ownedPack(p) ? L('bought') : p.ad ? L('adPrice') : p.price}</button></div>`).join('');
+  $('skins').innerHTML = SKINS.map(s => {
+    const owned = save.owned.includes(s.id), sel = save.skin === s.id;
+    const bg = s.style === 'rainbow' ? 'conic-gradient(#ff3b3b,#ffb13b,#f4ff3b,#3bff6b,#3bf4ff,#6b3bff,#ff3bd8,#ff3b3b)'
+      : `radial-gradient(circle,#fff 0 16%,hsl(${s.h},${s.s}%,${s.l}%) 38%,hsla(${s.h},100%,50%,0) 72%)`;
+    return `<button class="card${sel ? ' sel' : ''}${!owned && save.stars < s.cost ? ' lock' : ''}" data-id="${s.id}"><div class="orb" style="background:${bg};box-shadow:0 0 1.2em hsla(${s.h},100%,60%,.6)"></div><div class="nm">${D().SK[s.id][0]}</div><div class="tr">${D().SK[s.id][1]}</div><div class="pr">${sel ? L('sel') : owned ? L('pick') : '★ ' + s.cost}</div></button>`;
+  }).join('');
+}
+$('packs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const p = PACKS.find(x => x.id === b.dataset.id);
+  if (ownedPack(p)) return;
+  const grant = () => { p.give(); if (p.id === 'starter') save.starter = true; persist(); sfx.buy(); renderShop(); };
+  if (p.ad) Ads.showRewarded(() => { grant(); toast('+100 ★'); });
+  else { grant(); toast(L('demoGot', D().P[p.id][0])); }
+});
+$('skins').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return; const s = SKINS.find(k => k.id === c.dataset.id);
+  if (save.owned.includes(s.id)) save.skin = s.id;
+  else if (save.stars >= s.cost) { save.stars -= s.cost; save.owned.push(s.id); save.skin = s.id; sfx.buy(); }
+  else { c.classList.remove('no'); void c.offsetWidth; c.classList.add('no'); return; }
+  persist(); renderShop();
+});
+const tab = which => { $('tPacks').classList.toggle('on', which === 'p'); $('tSkins').classList.toggle('on', which === 's'); $('packs').hidden = which !== 'p'; $('skins').hidden = which !== 's'; };
+$('tPacks').onclick = () => tab('p'); $('tSkins').onclick = () => tab('s');
+
+/* ---------- Günlük görevler: her gün tarihe göre 3 görev seçilir ---------- */
+const DAILY_POOL = [
+  {k:'perfect', n:15, r:{stars:30}}, {k:'levels', n:2, r:{stars:30}}, {k:'mission', n:1, r:{cry:1}},
+  {k:'stars',   n:60, r:{stars:40}}, {k:'combo',  n:5, r:{stars:40}}, {k:'boss',    n:1, r:{cry:1}},
+];
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function daily(){
+  if (!save.daily || save.daily.day !== today()) {
+    const rnd = mulberry32([...today()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)), idx = [0, 1, 2, 3, 4, 5];
+    for (let i = idx.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    save.daily = {day:today(), tasks:idx.slice(0, 3).map(i => ({i, p:0, got:false}))}; persist();
+  }
+  return save.daily;
+}
+function dInc(k, v = 1, asMax = false){                 // görev ilerlemesi: sayaç ya da en yüksek değer
+  for (const t of daily().tasks) { const d = DAILY_POOL[t.i]; if (d.k !== k || t.got) continue; t.p = Math.min(d.n, asMax ? Math.max(t.p, v) : t.p + v); }
+}
+const claimable = () => daily().tasks.some(t => !t.got && t.p >= DAILY_POOL[t.i].n);
+const rewardTxt = r => r.cry ? L('oneCry') : `${r.stars} ★`;
+
+/* ---------- Görevler ekranı ---------- */
+const MLIST = ['alien', 'chase', 'ghost', 'stars', 'meteor', 'dark'];
+function renderMissions(){
+  const dd = daily();
+  $('misList').innerHTML = `<div class="dsec">${L('dailyT')}</div>` + dd.tasks.map((t, k) => { const d = DAILY_POOL[t.i], ok = t.p >= d.n;
+      return `<div class="daily"><div><b>${L('dt_' + d.k, d.n)}</b><div class="pb"><span style="width:${t.p / d.n * 100}%"></span></div><small>${t.p}/${d.n} · ${rewardTxt(d.r)}</small></div>
+      <button data-d="${k}" ${!ok || t.got ? 'disabled' : ''}>${t.got ? L('claimed') : L('claim')}</button></div>`; }).join('') +
+    `<div class="dsec2">${L('allMis')}</div>` +
+    MLIST.map(k => `<div class="item mis"><b>${mName(k)}</b><span>${mDesc(k)}</span>
+    <i>${L('reward', MREWARD[k])}${k === 'ghost' && save.ghost ? L('yourRec', save.ghost.time.toFixed(1)) : ''}</i>
+    <button class="btn sm" data-k="${k}">${L('start')}</button></div>`).join('');
+}
+$('misList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.d !== undefined) {                        // günlük ödülü al
+    const t = daily().tasks[+b.dataset.d], d = DAILY_POOL[t.i]; if (t.got || t.p < d.n) return;
+    t.got = true; if (d.r.cry) save.crystals += d.r.cry; else save.stars += d.r.stars; persist(); sfx.buy(); toast(L('rewardGot')); renderMissions(); return;
+  }
+  if (b.dataset.k) begin(makeLV(true, b.dataset.k));
+});
+
+/* ---------- Bölümler ekranı ----------
+   Test modu açıkken bütün bölümler oynanır; kapalıyken sadece ulaşılan bölüme kadar. */
+const LV_SHOW = 40;
+const WCOL = ['#c59bff', '#7fd3ff', '#ff8a5a', '#e08cff'];
+const unlocked = n => save.testAll || n <= save.level;
+function renderLevels(){
+  $('bTest').classList.toggle('on', save.testAll);
+  let html = '';
+  for (let start = 1; start <= LV_SHOW; start += 5) {
+    const wi = wIndex(start), round = Math.floor((start - 1) / 20) + 1;
+    html += `<div class="wsec"><h3 style="color:${WCOL[wi]}">${L('world', wi + 1, D().W[wi])}${round > 1 ? `<small>${L('lvRound', round)}</small>` : ''}</h3><div class="lgrid">`;
+    for (let n = start; n < start + 5; n++) {
+      const k = kindOf(n), cls = ['lv', save.done[n] ? 'done' : '', n === save.level ? 'cur' : '', unlocked(n) ? '' : 'locked'].join(' ');
+      html += `<button class="${cls}" style="--c:${WCOL[wi]}" data-n="${n}">${n}${k !== 'normal' ? `<small>${D().M[k][2]}</small>` : INTRO[n] ? `<small>${tName(INTRO[n]).split(' ')[0]}</small>` : ''}</button>`;
+    }
+    html += '</div></div>';
+  }
+  $('lvList').innerHTML = html;
+}
+$('lvList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-n]'); if (!b) return; const n = +b.dataset.n;
+  if (!unlocked(n)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; }
+  begin(makeLV(false, null, n));
+});
+$('bTest').onclick = () => { save.testAll = !save.testAll; persist(); renderLevels(); };
+
+/* =========================================================
+   12) ARAYÜZ
+   ========================================================= */
+function $(id){ return document.getElementById(id); }
+function show(id){ $(id).classList.add('on'); }
+function hide(id){ $(id).classList.remove('on'); }
+let toastT = 0;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+// Sabit yazılar: data-t="anahtar" taşıyan her öğe seçili dilde doldurulur
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = L(el.dataset.t); });
+}
+
+// Reklam kancaları: yayında burası AdMob / AppLovin çağrılarıyla değişir
+const Ads = {
+  run(kind, dur, cb){
+    $('adTag').textContent = kind === 'rewarded' ? L('adRew') : L('adInt'); show('ad'); let t = 0;
+    const iv = setInterval(() => { t += .1; $('adBar').style.width = Math.min(100, t / dur * 100) + '%'; $('adSec').textContent = Math.max(0, Math.ceil(dur - t));
+      if (t >= dur) { clearInterval(iv); hide('ad'); $('adBar').style.width = '0'; cb(); } }, 100);
+  },
+  showRewarded(cb){ this.run('rewarded', 3, cb); },
+  showInterstitial(cb){ if (save.noAds) return cb(); this.run('inter', 2, cb); },
+};
+
+function refreshBoost(){
+  $('boost').classList.toggle('on', state === 'play');
+  $('bAssist').classList.toggle('show', state === 'play'); $('bAssist').classList.toggle('on', save.assist);
+  $('nShield').textContent = save.shield; $('nSlow').textContent = save.slow;
+  $('bShield').classList.toggle('arm', shieldArmed); $('bShield').classList.toggle('off', !save.shield && !shieldArmed);
+  $('bSlow').classList.toggle('off', !save.slow);
+}
+$('bShield').onclick = () => {
+  if (shieldArmed || !save.shield) { if (!save.shield) toast(L('noShield')); return; }
+  shieldArmed = true; refreshBoost(); toast(L('shieldReady'));
+};
+$('bAssist').onclick = () => { save.assist = !save.assist; persist(); refreshBoost(); toast(L(save.assist ? 'assistOn' : 'assistOff')); };
+$('bSlow').onclick = () => {
+  if (!save.slow || slowT > 0) { if (!save.slow) toast(L('noSlow')); return; }
+  save.slow--; persist(); slowT = 4; refreshBoost(); sfx.flip();
+};
+
+function refreshHome(){
+  const n = save.level;
+  $('hStars').textContent = `★ ${save.stars}`;
+  $('bPlay').textContent = L(kindOf(n) !== 'normal' ? 'playMis' : 'play', n);
+  $('hWorld').textContent = L('tag', wName(n));
+  $('bSound').textContent = save.sound ? L('soundOn') : L('soundOff');
+  const pd = pending(), b = $('galBadge'); b.hidden = !pd; b.textContent = '+' + pd;
+  $('misBadge').hidden = !claimable();
+}
+function toHome(){
+  ['dead', 'done', 'shop', 'gal', 'mis', 'lvls'].forEach(hide); Music.stop();
+  LV = makeLV(false); buildLevel(); core.mode = 'orbit'; core.ring = 0; core.ang = Math.PI; curSlot = 0; placeCore();
+  trail.length = 0; combo = 0; tempoStep = 0; hue = worldOf(LV.n).hue; cam.y = rings[0].y - H * .66; state = 'home'; banners = [];
+  refreshHome(); refreshBoost(); show('home');
+}
+
+$('bPlay').onclick = () => begin(makeLV(false));
+$('bLvl').onclick = () => { audioUnlock(); hide('home'); renderLevels(); show('lvls'); };
+$('bLvBack').onclick = () => { hide('lvls'); refreshHome(); show('home'); };
+$('bMis').onclick = () => { audioUnlock(); hide('home'); renderMissions(); show('mis'); };
+$('bMisBack').onclick = () => { hide('mis'); refreshHome(); show('home'); };
+$('bShop').onclick = () => { audioUnlock(); hide('home'); renderShop(); tab('p'); show('shop'); };
+$('bBack').onclick = () => { hide('shop'); refreshHome(); show('home'); };
+$('bGal').onclick = () => { audioUnlock(); hide('home'); state = 'galaxy'; selPlanet = Math.max(0, save.planets.length - 1); renderGalaxy(); show('gal'); };
+$('bGalBack').onclick = () => { hide('gal'); toHome(); };
+$('bSound').onclick = () => { save.sound = !save.sound; persist(); refreshHome(); audioUnlock(); };
+$('bLang').onclick = () => { lang = lang === 'tr' ? 'en' : 'tr'; save.lang = lang; persist(); applyLang(); refreshHome(); };
+$('bRetry').onclick = () => begin(makeLV(LV.side, LV.kind === 'normal' || !LV.side ? null : LV.kind, LV.side ? null : LV.n));
+$('bCont').onclick = () => Ads.showRewarded(revive);
+$('bNext').onclick = () => {
+  if (LV.side) return toHome();
+  const n = LV.n, go = () => begin(makeLV(false, null, n + 1));
+  if (LV.kind === 'normal' && n >= 3 && (n - 3) % 2 === 0) Ads.showInterstitial(go); else go();   // 3. bölümden sonra her 2 bölümde bir
+};
+$('bDouble').onclick = () => Ads.showRewarded(() => { save.stars += doneBonus; persist(); $('dnInfo').textContent = L('x2', doneBonus * 2); $('bDouble').style.display = 'none'; });
+$('bHome1').onclick = toHome; $('bHome2').onclick = toHome;
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (state === 'galaxy') {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    let best = -1, bd = 50; save.planets.forEach((p, k) => { const q = planetPos(k, save.planets.length), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = k; } });
+    if (best >= 0) { selPlanet = best; renderGalaxy(); } return;
+  }
+  tap();
+});
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); tap(); } });
+setInterval(() => { if (state === 'galaxy') renderGalaxy(); else if (state === 'home') refreshHome(); }, 5000);
+
+applyLang();
+toHome();
+requestAnimationFrame(frame);
+// PWA: internetsiz açılış için önbellek (yalnızca https / GitHub Pages'te çalışır)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
