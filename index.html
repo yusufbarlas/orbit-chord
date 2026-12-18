@@ -1149,7 +1149,11 @@ function render(){
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * .28})`; ctx.fillRect(0, 0, W, H); }
-  if (state !== 'home') drawHUD();
+  if (state === 'home') {                              // ana ekran: arkadaki sahne geri planda kalsın, menü net okunsun
+    const g = ctx.createRadialGradient(W / 2, H * .45, 40, W / 2, H * .45, H * .75);
+    g.addColorStop(0, 'rgba(6,2,15,.86)'); g.addColorStop(1, 'rgba(6,2,15,.62)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  } else drawHUD();
 }
 
 let last = performance.now();
