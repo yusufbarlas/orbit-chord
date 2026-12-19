@@ -113,6 +113,10 @@ button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation}
 #gal{justify-content:space-between;padding-top:1.2em;padding-bottom:1em}
 #gal .top{display:flex;flex-direction:column;align-items:center;gap:.4em}
 #gal .panel{width:94%;background:rgba(10,4,25,.82);border:1.5px solid rgba(255,255,255,.15);border-radius:1em;padding:.8em;display:flex;flex-direction:column;gap:.55em}
+#gal .gtabs{display:flex;gap:.45em;margin:.2em 0}
+#gal .gtabs button{width:2.5em;height:2.5em;border-radius:50%;border:2px solid var(--c);background:rgba(255,255,255,.05);color:var(--c);font-weight:900;font-size:.9em;padding:0}
+#gal .gtabs button.on{background:var(--c);color:#06020f}
+#gal .gtabs button.lock{opacity:.4}
 #gal .ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em}
 #gal .ups button{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.22);border-radius:.7em;padding:.55em .4em;font-weight:800;font-size:.85em;min-height:44px}
 #gal .ups button.have{border-color:#7df9ff;opacity:.55}
@@ -158,6 +162,7 @@ button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation}
   <div id="lvls" class="ov dim">
     <div class="title" id="lvTitle" data-t="lvT"></div>
     <div class="lvscroll" id="lvList"></div>
+    <button class="btn sm" id="bReset" style="display:none"></button>
     <button class="btn sm" id="bLvBack" data-t="back"></button>
   </div>
 
@@ -213,11 +218,14 @@ button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation}
     <div class="top">
       <div class="title" data-t="galT"></div>
       <div class="row"><div class="pill" id="gStars">★ 0</div><div class="pill" id="gCry"></div></div>
+      <div class="gtabs" id="gTabs"></div>
+      <div class="sub" id="gLayer"></div>
       <div class="sub" id="gRate"></div>
       <button class="btn ad sm" id="bCollect"></button>
     </div>
     <div class="panel">
       <b id="pName"></b>
+      <button class="btn sm" id="bPCollect"></button>
       <div class="ups" id="ups"></div>
       <button class="btn sm" id="bGalBack" data-t="back"></button>
     </div>
@@ -262,14 +270,14 @@ const STR = {
     infoMis:'+{0} ★ · +1 Kristal', x2:'+{0} ★ (2×)',
     bhLabel:'KARA DELİK', exit:'ÇIKIŞ', you:'SEN', alien:'UZAYLI', ghost:'HAYALET', sec:'sn', combo:'KOMBO ×{0}', lay1:'BAS', lay2:'BAS + RİTİM', lay3:'TAM ORKESTRA', slow:'YAVAŞ ZAMAN {0}',
     tapNow:'ŞİMDİ DOKUN!', tapHint:'Teğet çizgisi hedefin ortasına bakınca dokun', galEmpty1:'İlk Kara Deliği yen,', galEmpty2:'ilk gezegenin doğsun.',
-    galRate:'Galaksin dakikada {0} ★ üretiyor (en fazla 8 saat birikir)', collect:'Topla +{0} ★', noPlanet:'Henüz gezegen yok', planet:'Gezegen {0} · Bölüm {1} · dakikada {2} ★',
-    upRing:'Halka', upMoon:'Ay', upAtmo:'Atmosfer', upCry:'Kristal', added:'Eklendi', oneCry:'1 Kristal', perMin:'/dk', cryWhere:'Kristal: Görevler ya da Galaksi Paketi', noStars:'Yeterli yıldız yok', collected:'+{0} ★ toplandı', cry:'Kristal {0}',
+    galRate:'Toplam saatte {0} ★ · her gezegen en fazla 6 saat biriktirir', collect:'Hepsini Topla +{0} ★', noPlanet:'Bir gezegene dokun', planet:'Gezegen · Bölüm {0} · saatte {1} ★', pCollect:'Bu gezegenden topla +{0} ★', layerInfo:'{0} · {1}/4 gezegen', conOn:'Takımyıldızı tamam · +%25', conOff:'4 gezegeni tamamla: +%25 bonus', emptyLayer:'Bu dünyada henüz gezegen yok', emptyLayer2:'Dünyanın Kara Deliklerini yen.', milkyT:'SAMANYOLU', milkyOn:'Samanyolu aktif · bütün gezegenlere +%25', milkyOff:'5 dünyanın hepsinde 4 gezegeni tamamla ({0}/5)',
+    upRing:'Halka', upMoon:'Ay', upAtmo:'Atmosfer', upCry:'Kristal', added:'Eklendi', oneCry:'1 Kristal', perMin:'/sa', cryWhere:'Kristal: Görevler ya da Galaksi Paketi', noStars:'Yeterli yıldız yok', collected:'+{0} ★ toplandı', cry:'Kristal {0}',
     adPrice:'Reklam', bought:'Alındı', demoGot:'DEMO: {0} verildi, ödeme alınmadı', sel:'SEÇİLİ', pick:'SEÇ',
     reward:'Ödül: {0} ★ + 1 Kristal', yourRec:' · rekorun {0} sn', start:'BAŞLA',
     noShield:'Kalkan yok: Mağaza → Güçlendirici Paketi', shieldReady:'Kalkan hazır: bir hatayı affeder', noSlow:'Yavaş Zaman yok: Mağaza → Güçlendirici Paketi',
     assist:'YARDIM', assistOn:'Yardım açık: ibre yeşilken dokun', assistOff:'Yardım kapalı', aPerfect:'KİLİTLENDİ', aCatch:'YAKALAR', aMiss:'ISKALAR', aBlock:'ENGEL',
     W:['NEON BULUTSU', 'BUZ KUŞAĞI', 'ATEŞ BULUTSUSU', 'KIRIK YÖRÜNGELER', 'AURORA DENİZİ'],
-    allDone:'TÜM BÖLÜMLER BİTTİ · 100', soon:'Tebrikler! Yeni dünyalar güncellemeyle geliyor.', testOn:'Test modu açık: bütün bölümler açık', testOff:'Test modu kapalı: bölümler sırayla açılır', locked:'Önce {0}. bölümü bitir',
+    allDone:'TÜM BÖLÜMLER BİTTİ · 100', soon:'Tebrikler! Yeni dünyalar güncellemeyle geliyor.', testOn:'Test modu açık: bütün bölümler açık, oynadıkların ilerlemeye sayılmaz', reset:'İlerlemeyi 1. bölüme al', resetAsk:'Emin misin? 3 sn içinde tekrar dokun', resetDone:'İlerleme sıfırlandı', testOff:'Test modu kapalı: bölümler sırayla açılır', locked:'Önce {0}. bölümü bitir',
     T:{ice:['BUZ GEZEGENİ', 'Dönüş hızı sürekli değişir'], fire:['ATEŞ GEZEGENİ', 'Üstünde bekledikçe daralır, çabuk ol'], broken:['KIRIK HALKA', 'Boşluğa denk gelirsen yakalanmazsın'],
        twin:['İKİZ HALKA', 'İki halka, ters yön: birini seç'], ast:['ASTEROİT', 'Uçarken yolunu keser, arasından geç'], laser:['LAZER KAPISI', 'Müziğin ritmiyle yanıp söner']},
     M:{alien:['UZAYLI YARIŞI', 'Uzaylıdan önce ÇIKIŞ\'a ulaş', 'YARIŞ'], chase:['KOVALAMACA', 'Alttan yükselen Kara Delik dalgasından kaç', 'KAÇIŞ'], ghost:['HAYALET YARIŞI', 'Kendi en iyi koşunun hayaletini geç', 'HAYALET'],
@@ -299,14 +307,14 @@ const STR = {
     infoMis:'+{0} ★ · +1 Crystal', x2:'+{0} ★ (2×)',
     bhLabel:'BLACK HOLE', exit:'EXIT', you:'YOU', alien:'ALIEN', ghost:'GHOST', sec:'s', combo:'COMBO ×{0}', lay1:'BASS', lay2:'BASS + BEAT', lay3:'FULL ORCHESTRA', slow:'SLOW TIME {0}',
     tapNow:'TAP NOW!', tapHint:'Tap when the tangent points at the target center', galEmpty1:'Defeat your first black hole', galEmpty2:'to give birth to a planet.',
-    galRate:'Your galaxy makes {0} ★ per minute (stores up to 8 hours)', collect:'Collect +{0} ★', noPlanet:'No planets yet', planet:'Planet {0} · Level {1} · {2} ★ per min',
-    upRing:'Ring', upMoon:'Moon', upAtmo:'Atmosphere', upCry:'Crystal', added:'Added', oneCry:'1 Crystal', perMin:'/min', cryWhere:'Crystals: Missions or Galaxy Pack', noStars:'Not enough stars', collected:'+{0} ★ collected', cry:'Crystals {0}',
+    galRate:'{0} ★ per hour in total · each planet stores up to 6 hours', collect:'Collect All +{0} ★', noPlanet:'Tap a planet', planet:'Planet · Level {0} · {1} ★ per hour', pCollect:'Collect from this planet +{0} ★', layerInfo:'{0} · {1}/4 planets', conOn:'Constellation complete · +25%', conOff:'Finish 4 planets: +25% bonus', emptyLayer:'No planets in this world yet', emptyLayer2:'Beat this world\'s black holes.', milkyT:'MILKY WAY', milkyOn:'Milky Way active · +25% on every planet', milkyOff:'Finish 4 planets in all 5 worlds ({0}/5)',
+    upRing:'Ring', upMoon:'Moon', upAtmo:'Atmosphere', upCry:'Crystal', added:'Added', oneCry:'1 Crystal', perMin:'/h', cryWhere:'Crystals: Missions or Galaxy Pack', noStars:'Not enough stars', collected:'+{0} ★ collected', cry:'Crystals {0}',
     adPrice:'Ad', bought:'Owned', demoGot:'DEMO: {0} granted, no payment taken', sel:'EQUIPPED', pick:'EQUIP',
     reward:'Reward: {0} ★ + 1 Crystal', yourRec:' · your record {0}s', start:'START',
     noShield:'No shields: Shop → Booster Pack', shieldReady:'Shield ready: forgives one mistake', noSlow:'No Slow Time: Shop → Booster Pack',
     assist:'HELP', assistOn:'Help on: tap when the needle is green', assistOff:'Help off', aPerfect:'LOCKED', aCatch:'CATCH', aMiss:'MISS', aBlock:'BLOCKED',
     W:['NEON NEBULA', 'ICE BELT', 'FIRE NEBULA', 'BROKEN ORBITS', 'AURORA SEA'],
-    allDone:'ALL LEVELS DONE · 100', soon:'Congratulations! New worlds are coming in an update.', testOn:'Test mode on: all levels unlocked', testOff:'Test mode off: levels unlock in order', locked:'Finish level {0} first',
+    allDone:'ALL LEVELS DONE · 100', soon:'Congratulations! New worlds are coming in an update.', testOn:'Test mode on: all levels open, nothing you play counts as progress', reset:'Reset progress to level 1', resetAsk:'Sure? Tap again within 3 s', resetDone:'Progress reset', testOff:'Test mode off: levels unlock in order', locked:'Finish level {0} first',
     T:{ice:['ICE PLANET', 'Spin speed keeps changing'], fire:['FIRE PLANET', 'Shrinks while you wait, be quick'], broken:['BROKEN RING', 'Hit the gap and you won\'t be caught'],
        twin:['TWIN RINGS', 'Two rings, opposite spins: pick one'], ast:['ASTEROID', 'Crosses your path, fly between'], laser:['LASER GATE', 'Blinks to the beat of the music']},
     M:{alien:['ALIEN RACE', 'Reach the EXIT before the alien', 'RACE'], chase:['CHASE', 'Escape the rising black hole wave', 'CHASE'], ghost:['GHOST RACE', 'Beat the ghost of your best run', 'GHOST'],
@@ -355,6 +363,7 @@ const save = {stars:0, owned:['neon'], skin:'neon', level:1, sound:true, shield:
   noAds:false, starter:false, planets:[], lastCollect:Date.now(), races:0, tutorial:true, ghost:null,
   done:{}, testAll:false, lang:null, assist:true, daily:null, v:2};
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) { Object.assign(save, s); if (!s.v) { save.testAll = false; save.v = 2; } } } catch(e) {}
+save.planets.forEach(p => { if (!p.t) p.t = save.lastCollect || Date.now(); });
 save.level = Math.min(save.level, MAXL);
 lang = save.lang || ((navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en');
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {} }
@@ -480,7 +489,7 @@ const alien = {p:0, delay:0, T:2, x:0, y:0};
 const chase = {y:0, delay:0, v:0};
 let LV = null, curSlot = 0, lastSlot = 11, rec = [], recT = 0;
 let combo = 0, levelStars = 0, continued = false, time = 0, hue = 255, shake = 0, flash = 0, tapLock = 0;
-let slowT = 0, shieldArmed = false, aimHint = false, doneBonus = 0, selPlanet = 0;
+let slowT = 0, shieldArmed = false, aimHint = false, doneBonus = 0, selPlanet = 0, galLayer = 0;
 let aim = {p:0, cls:'miss', show:false, ex:0, ey:0, T:null, block:false};   // yardım modu: hedef kilidi
 
 function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -648,8 +657,8 @@ function revive(){
 function levelComplete(){
   state = 'done'; Music.stop(); sfx.win(); flash = .8; shake = 12; burst(core.x, core.y, 170, 60, 450);
   let info, extra = '', title, next = L('next');
-  const first = !LV.side && !save.done[LV.n];
-  if (!LV.side) { save.done[LV.n] = 1; save.level = Math.min(MAXL, Math.max(save.level, LV.n + 1)); }     // ilerleme: en ileri bölüm
+  const first = !LV.side && !save.testAll && !save.done[LV.n];     // test modunda oynananlar ilerlemeye / gezegene sayılmaz
+  if (!LV.side && !save.testAll) { save.done[LV.n] = 1; save.level = Math.min(MAXL, Math.max(save.level, LV.n + 1)); }     // ilerleme: en ileri bölüm
   if (LV.kind === 'normal') { dInc('levels'); if (LV.hasBoss) dInc('boss'); } else dInc('mission');
   if (LV.kind !== 'normal') {
     addStars(MREWARD[LV.kind]); save.crystals++;
@@ -666,8 +675,7 @@ function levelComplete(){
     addStars(5); title = L('lvDone', LV.n);
     if (LV.hasBoss && first && LV.n % 5 === 4) {       // her 5'lik bloğun son Kara Deliği, İLK kez yenilince gezegen olur (dünya başına 4)
       const wd = worldOf(LV.n);
-      save.planets.push({lvl:LV.n, hue:(wd.hue + (LV.n * 37) % 60 - 30 + 360) % 360, size:13 + (LV.n % 3) * 3, ring:0, moon:0, atmo:0, crystal:0});
-      if (save.planets.length === 1) save.lastCollect = Date.now();
+      save.planets.push({t:Date.now(), lvl:LV.n, hue:(wd.hue + (LV.n * 37) % 60 - 30 + 360) % 360, size:13 + (LV.n % 3) * 3, ring:0, moon:0, atmo:0, crystal:0});
       extra = L('planetNew');
     } else extra = LV.n === MAXL ? L('soon') : LV.hasBoss ? L('bhBeat') : L('bhNext');
     info = `+${levelStars} ★`;
@@ -1122,32 +1130,60 @@ function drawAim(){
 
 /* ---------- Galaksi görünümü ---------- */
 const GC = () => ({x:W / 2, y:H * .4});
-function planetPos(k){                                  // her dünya bir yörünge, her yörüngede en fazla 4 gezegen
-  const p = save.planets[k], wi = wIndex(p.lvl), j = Math.floor(((p.lvl - 1) % LPW) / 5), c = GC(), rad = 72 + wi * 42;
-  const a = wi * 1.3 + j * Math.PI / 2 + ((p.lvl - 1) % 5) * .3 + time * (.32 / (1 + wi * .35));
-  return {x:c.x + Math.cos(a) * rad, y:c.y + Math.sin(a) * rad * .62, rad};
+const ORB = [{rad:108, k:1.1}, {rad:200, k:1.5}];     // iki yörünge: dıştaki gezegenler daha büyük çizilir
+const planetWorld = p => wIndex(p.lvl);
+function planetPos(k){                                  // her dünya ayrı katman: 2 yörünge × en fazla 2 gezegen (karşılıklı)
+  const p = save.planets[k], j = Math.floor(((p.lvl - 1) % LPW) / 5), o = j >> 1, c = GC(), rad = ORB[o].rad;
+  const a = (j & 1) * Math.PI + o * .8 + time * (.30 - o * .1);
+  return {x:c.x + Math.cos(a) * rad, y:c.y + Math.sin(a) * rad * .62, rad, o, scale:ORB[o].k};
+}
+const worldCount = wi => save.planets.filter(p => planetWorld(p) === wi).length;
+const worldDone = wi => worldCount(wi) >= 4;
+const milkyOn = () => WORLDS.every((_, wi) => worldDone(wi));
+function drawMilky(on){
+  const c = GC(), a = on ? 1 : .28;
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(40, 100, 60, c.x, c.y, 70, .9 * a); drawGlow(280, 80, 50, c.x, c.y, 280, .25 * a);
+  for (let arm = 0; arm < 5; arm++) {
+    const hue = [270, 200, 15, 300, 150][arm];
+    for (let i = 0; i < 46; i++) {
+      const t = i / 46, ang = arm * 1.2566 + t * 4.2 + time * .12, r = 24 + t * 190;
+      const x = c.x + Math.cos(ang) * r, y = c.y + Math.sin(ang) * r * .6, sz = (1 - t) * 3.2 + .8;
+      ctx.fillStyle = `hsla(${hue},90%,${60 + t * 15}%,${(.85 - t * .5) * a})`; ctx.beginPath(); ctx.arc(x, y, sz, 0, 6.2832); ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.textAlign = 'center'; ctx.font = `900 20px ${FONT}`; ctx.fillStyle = on ? '#ffe08a' : 'rgba(255,255,255,.6)';
+  ctx.fillText(on ? '✦' : '🔒', c.x, c.y + 8);
 }
 function drawGalaxy(){
   const c = GC(), P = save.planets;
+  if (galLayer === 5) { drawMilky(milkyOn()); return; }
+  const wi = galLayer, hue = WORLDS[wi].hue, done = worldDone(wi);
   ctx.globalCompositeOperation = 'lighter';
-  drawGlow(40, 100, 60, c.x, c.y, 150, .85); drawGlow(300, 90, 55, c.x, c.y, 340, .22);
+  drawGlow(hue, 90, 60, c.x, c.y, 120, .8); drawGlow(hue, 80, 50, c.x, c.y, 330, .2);
+  if (done) drawGlow(50, 100, 70, c.x, c.y, 200, .22 + .1 * Math.sin(time * 2));
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(c.x, c.y, 28, 0, 6.2832); ctx.fill();
-  for (let wi = 0; wi < WORLDS.length; wi++) { const rad = 72 + wi * 42; ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * .62, 0, 0, 6.2832); ctx.stroke(); }
+  ctx.fillStyle = `hsl(${hue},85%,80%)`; ctx.beginPath(); ctx.arc(c.x, c.y, 24, 0, 6.2832); ctx.fill();
+  ORB.forEach(o => { ctx.strokeStyle = done ? 'rgba(255,224,138,.28)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, o.rad, o.rad * .62, 0, 0, 6.2832); ctx.stroke(); });
+  let any = false;
   P.forEach((p, k) => {
-    const q = planetPos(k), r = p.size * 1.35;
+    if (planetWorld(p) !== wi) return; any = true;
+    const q = planetPos(k), r = p.size * q.scale;
     if (p.atmo) { ctx.globalCompositeOperation = 'lighter'; drawGlow(p.hue, 90, 60, q.x, q.y, r * 2.4, .6); ctx.globalCompositeOperation = 'source-over'; }
     const g = ctx.createRadialGradient(q.x - r * .4, q.y - r * .4, r * .2, q.x, q.y, r);
     g.addColorStop(0, `hsl(${p.hue},80%,72%)`); g.addColorStop(1, `hsl(${p.hue},70%,28%)`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.2832); ctx.fill();
-    if (p.ring) { ctx.strokeStyle = `hsla(${p.hue + 40},90%,75%,.9)`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 1.8, r * .5, -.35, 0, 6.2832); ctx.stroke(); }
-    if (p.crystal) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(140,255,240,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 2.2, r * .7, .5, 0, 6.2832); ctx.stroke();
-      drawGlow(170, 100, 75, q.x + Math.cos(time * 3) * r * 2.2, q.y + Math.sin(time * 3) * r * .7, 8, .9); ctx.globalCompositeOperation = 'source-over'; }
-    if (p.moon) { const ma = time * 1.5 + k; ctx.fillStyle = '#d8d8e8'; ctx.beginPath(); ctx.arc(q.x + Math.cos(ma) * r * 1.9, q.y + Math.sin(ma) * r * 1.1, 4, 0, 6.2832); ctx.fill(); }
-    if (k === selPlanet) { ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, r + 8 + Math.sin(time * 5) * 2, 0, 6.2832); ctx.stroke(); }
+    if (p.ring) { ctx.strokeStyle = `hsla(${p.hue + 40},90%,75%,.9)`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 1.7, r * .45, -.35, 0, 6.2832); ctx.stroke(); }
+    if (p.crystal) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(140,255,240,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 2, r * .65, .5, 0, 6.2832); ctx.stroke();
+      drawGlow(170, 100, 75, q.x + Math.cos(time * 3) * r * 2, q.y + Math.sin(time * 3) * r * .65, 8, .9); ctx.globalCompositeOperation = 'source-over'; }
+    if (p.moon) { const ma = time * 1.5 + k; ctx.fillStyle = '#d8d8e8'; ctx.beginPath(); ctx.arc(q.x + Math.cos(ma) * r * 1.8, q.y + Math.sin(ma) * r * 1.05, 4, 0, 6.2832); ctx.fill(); }
+    if (k === selPlanet) { ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, r + 9 + Math.sin(time * 5) * 2, 0, 6.2832); ctx.stroke(); }
+    const n = planetPending(p);
+    if (n > 0) { ctx.textAlign = 'center'; ctx.font = `800 13px ${FONT}`; ctx.fillStyle = '#ffe08a'; ctx.fillText('+' + n, q.x, q.y - r - 12); }
   });
-  if (!P.length) { ctx.textAlign = 'center'; ctx.font = `700 18px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.fillText(L('galEmpty1'), c.x, c.y + 80); ctx.fillText(L('galEmpty2'), c.x, c.y + 104); }
+  if (!any) { ctx.textAlign = 'center'; ctx.font = `700 17px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fillText(L('emptyLayer'), c.x, c.y + 150); ctx.fillText(L('emptyLayer2'), c.x, c.y + 174); }
 }
 
 function render(){
@@ -1179,32 +1215,54 @@ function frame(now){
    10) GALAKSİ (meta): gezegen geliştirme + zamanla yıldız
    ========================================================= */
 const UPS = [
-  {k:'ring',    t:'upRing', cost:40,  rate:1},
-  {k:'moon',    t:'upMoon', cost:90,  rate:2},
-  {k:'atmo',    t:'upAtmo', cost:160, rate:3},
-  {k:'crystal', t:'upCry',  cost:0,   rate:5, cry:true},
+  {k:'ring',    t:'upRing', cost:40,  rate:6},
+  {k:'moon',    t:'upMoon', cost:90,  rate:12},
+  {k:'atmo',    t:'upAtmo', cost:160, rate:20},
+  {k:'crystal', t:'upCry',  cost:0,   rate:40, cry:true},
 ];
-const planetRate = p => 1 + UPS.reduce((a, u) => a + (p[u.k] ? u.rate : 0), 0);
-const galaxyRate = () => save.planets.reduce((a, p) => a + planetRate(p), 0);
-const pending = () => Math.floor(Math.min(8 * 3600e3, Date.now() - save.lastCollect) / 60000 * galaxyRate());
+const BASE_RATE = 6, CAP_H = 6;                         // gezegen başına saatte 6 ★ (geliştirmelerle 84'e kadar), en fazla 6 saat birikir
+const planetRate = p => {
+  const wi = planetWorld(p), mult = 1 + (worldDone(wi) ? .25 : 0) + (milkyOn() ? .25 : 0);
+  return Math.round((BASE_RATE + UPS.reduce((a, u) => a + (p[u.k] ? u.rate : 0), 0)) * mult * 10) / 10;
+};
+const galaxyRate = () => Math.round(save.planets.reduce((a, p) => a + planetRate(p), 0));
+const planetPending = p => Math.floor(Math.min(CAP_H * 3600e3, Date.now() - (p.t || Date.now())) / 3600e3 * planetRate(p));
+const pending = () => save.planets.reduce((a, p) => a + planetPending(p), 0);
+function renderTabs(){
+  $('gTabs').innerHTML = WORLDS.map((_, wi) => `<button data-l="${wi}" class="${galLayer === wi ? 'on' : ''}" style="--c:${WCOL[wi]}">${wi + 1}</button>`).join('')
+    + `<button data-l="5" class="${galLayer === 5 ? 'on' : ''} ${milkyOn() ? '' : 'lock'}" style="--c:#ffe08a">✦</button>`;
+}
 function renderGalaxy(){
   $('gStars').textContent = `★ ${save.stars}`; $('gCry').textContent = L('cry', save.crystals);
+  renderTabs();
+  if (galLayer === 5) { const n = WORLDS.filter((_, wi) => worldDone(wi)).length;
+    $('gLayer').textContent = L('milkyT'); $('pName').textContent = milkyOn() ? L('milkyOn') : L('milkyOff', n); }
+  else { $('gLayer').textContent = L('layerInfo', D().W[galLayer], worldCount(galLayer)) + (worldCount(galLayer) ? ' · ' + L(worldDone(galLayer) ? 'conOn' : 'conOff') : ''); }
   $('gRate').textContent = save.planets.length ? L('galRate', galaxyRate()) : '';
   $('bCollect').textContent = L('collect', pending()); $('bCollect').style.display = save.planets.length ? '' : 'none';
-  const p = save.planets[selPlanet];
-  if (!p) { $('pName').textContent = L('noPlanet'); $('ups').innerHTML = ''; return; }
-  $('pName').textContent = L('planet', selPlanet + 1, p.lvl, planetRate(p));
+  const p = galLayer < 5 ? save.planets[selPlanet] : null;
+  $('bPCollect').style.display = p && planetWorld(p) === galLayer ? '' : 'none';
+  if (!p || galLayer === 5 || planetWorld(p) !== galLayer) { if (galLayer < 5) $('pName').textContent = L('noPlanet'); $('ups').innerHTML = ''; $('bPCollect').style.display = 'none'; return; }
+  $('pName').textContent = L('planet', p.lvl, planetRate(p));
+  $('bPCollect').textContent = L('pCollect', planetPending(p));
   $('ups').innerHTML = UPS.map(u => `<button data-k="${u.k}" class="${p[u.k] ? 'have' : ''}">${L(u.t)}<small>${p[u.k] ? L('added') : u.cry ? L('oneCry') : '★ ' + u.cost} · +${u.rate}${L('perMin')}</small></button>`).join('');
 }
+$('gTabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; galLayer = +b.dataset.l;
+  const k = save.planets.findIndex(p => planetWorld(p) === galLayer); selPlanet = galLayer < 5 ? k : -1;
+  renderGalaxy();
+});
 $('ups').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const p = save.planets[selPlanet], u = UPS.find(x => x.k === b.dataset.k);
   if (p[u.k]) return;
   if (u.cry ? save.crystals < 1 : save.stars < u.cost) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
     toast(u.cry ? L('cryWhere') : L('noStars')); return; }
+  const n = planetPending(p); p.t = Date.now(); save.stars += n;     // hızı değişmeden önceki birikim kaybolmasın
   if (u.cry) save.crystals--; else save.stars -= u.cost;
   p[u.k] = 1; persist(); sfx.buy(); renderGalaxy();
 });
-$('bCollect').onclick = () => { const n = pending(); save.stars += n; save.lastCollect = Date.now(); persist(); sfx.star(); toast(L('collected', n)); renderGalaxy(); };
+$('bPCollect').onclick = () => { const p = save.planets[selPlanet]; if (!p) return; const n = planetPending(p); p.t = Date.now(); save.stars += n; persist(); sfx.star(); toast(L('collected', n)); renderGalaxy(); };
+$('bCollect').onclick = () => { const n = pending(); save.planets.forEach(p => p.t = Date.now()); save.stars += n; persist(); sfx.star(); toast(L('collected', n)); renderGalaxy(); };
 
 /* =========================================================
    11) MAĞAZA (demo) — gerçek ödeme APK'da Google Play ile bağlanır
@@ -1305,6 +1363,7 @@ function renderLevels(){
     html += '</div></div>';
   }
   $('lvList').innerHTML = html;
+  $('bReset').style.display = save.testAll ? '' : 'none'; $('bReset').textContent = L('reset');
   const cur = $('lvList').querySelector('.lv.cur'); if (cur) cur.scrollIntoView({block:'center'});
 }
 $('lvList').addEventListener('click', e => {
@@ -1312,6 +1371,11 @@ $('lvList').addEventListener('click', e => {
   if (!unlocked(n)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); toast(L('locked', save.level)); return; }
   begin(makeLV(false, null, n));
 });
+let resetArm = 0;
+$('bReset').onclick = () => {                              // iki dokunuş: ilk dokunuş uyarır, 3 sn içinde ikincisi ilerlemeyi 1. bölüme alır
+  if (Date.now() - resetArm < 3000) { save.level = 1; save.done = {}; persist(); resetArm = 0; toast(L('resetDone')); renderLevels(); }
+  else { resetArm = Date.now(); toast(L('resetAsk')); }
+};
 // Gizli test modu: BÖLÜMLER başlığına art arda 7 kez dokununca bütün bölümler açılır / kapanır
 let testTaps = 0, testTimer = 0;
 $('lvTitle').addEventListener('click', () => { clearTimeout(testTimer); testTimer = setTimeout(() => testTaps = 0, 1500);
@@ -1382,7 +1446,7 @@ $('bMis').onclick = () => { audioUnlock(); hide('home'); renderMissions(); show(
 $('bMisBack').onclick = () => { hide('mis'); refreshHome(); show('home'); };
 $('bShop').onclick = () => { audioUnlock(); hide('home'); renderShop(); tab('p'); show('shop'); };
 $('bBack').onclick = () => { hide('shop'); refreshHome(); show('home'); };
-$('bGal').onclick = () => { audioUnlock(); hide('home'); state = 'galaxy'; selPlanet = Math.max(0, save.planets.length - 1); renderGalaxy(); show('gal'); };
+$('bGal').onclick = () => { audioUnlock(); hide('home'); state = 'galaxy'; selPlanet = save.planets.length - 1; galLayer = save.planets.length ? planetWorld(save.planets[selPlanet]) : 0; renderGalaxy(); show('gal'); };
 $('bGalBack').onclick = () => { hide('gal'); toHome(); };
 $('bSound').onclick = () => { save.sound = !save.sound; persist(); refreshHome(); audioUnlock(); };
 $('bLang').onclick = () => { lang = lang === 'tr' ? 'en' : 'tr'; save.lang = lang; persist(); applyLang(); refreshHome(); };
@@ -1400,7 +1464,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (state === 'galaxy') {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    let best = -1, bd = 50; save.planets.forEach((p, k) => { const q = planetPos(k), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = k; } });
+    let best = -1, bd = 50; save.planets.forEach((p, k) => { if (galLayer > 4 || planetWorld(p) !== galLayer) return; const q = planetPos(k), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = k; } });
     if (best >= 0) { selPlanet = best; renderGalaxy(); } return;
   }
   tap();
