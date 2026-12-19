@@ -6,7 +6,7 @@ Parlak bir çekirdek halkanın etrafında döner. Ekrana dokununca çekirdek te�
 
 ## İçerik
 
-- **4 dünya** (her biri 5 bölüm): Neon Bulutsu, Buz Kuşağı, Ateş Bulutsusu, Kırık Yörüngeler
+- **100 bölüm, 5 dünya** (her biri 20 bölüm): Neon Bulutsu, Buz Kuşağı, Ateş Bulutsusu, Kırık Yörüngeler, Aurora Denizi. Bölümler oynandıkça sırayla açılır.
 - **Halka türleri:** normal, buz, ateş, kırık, ikiz; her bölümün sonunda **Kara Delik**
 - **Engeller:** asteroit, müziğin ritmiyle yanan lazer kapısı
 - **6 görev:** Uzaylı Yarışı, Kovalamaca, Hayalet Yarışı, Yıldız Avı, Meteor Yağmuru, Karanlık Bulutsu

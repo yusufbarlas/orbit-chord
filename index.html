@@ -156,8 +156,7 @@ button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation}
 
   <!-- Bölümler -->
   <div id="lvls" class="ov dim">
-    <div class="title" data-t="lvT"></div>
-    <button class="toggle" id="bTest"><i></i><span data-t="lvAll"></span></button>
+    <div class="title" id="lvTitle" data-t="lvT"></div>
     <div class="lvscroll" id="lvList"></div>
     <button class="btn sm" id="bLvBack" data-t="back"></button>
   </div>
@@ -269,7 +268,8 @@ const STR = {
     reward:'Ödül: {0} ★ + 1 Kristal', yourRec:' · rekorun {0} sn', start:'BAŞLA',
     noShield:'Kalkan yok: Mağaza → Güçlendirici Paketi', shieldReady:'Kalkan hazır: bir hatayı affeder', noSlow:'Yavaş Zaman yok: Mağaza → Güçlendirici Paketi',
     assist:'YARDIM', assistOn:'Yardım açık: ibre yeşilken dokun', assistOff:'Yardım kapalı', aPerfect:'KİLİTLENDİ', aCatch:'YAKALAR', aMiss:'ISKALAR', aBlock:'ENGEL',
-    W:['NEON BULUTSU', 'BUZ KUŞAĞI', 'ATEŞ BULUTSUSU', 'KIRIK YÖRÜNGELER'],
+    W:['NEON BULUTSU', 'BUZ KUŞAĞI', 'ATEŞ BULUTSUSU', 'KIRIK YÖRÜNGELER', 'AURORA DENİZİ'],
+    allDone:'TÜM BÖLÜMLER BİTTİ · 100', soon:'Tebrikler! Yeni dünyalar güncellemeyle geliyor.', testOn:'Test modu açık: bütün bölümler açık', testOff:'Test modu kapalı: bölümler sırayla açılır', locked:'Önce {0}. bölümü bitir',
     T:{ice:['BUZ GEZEGENİ', 'Dönüş hızı sürekli değişir'], fire:['ATEŞ GEZEGENİ', 'Üstünde bekledikçe daralır, çabuk ol'], broken:['KIRIK HALKA', 'Boşluğa denk gelirsen yakalanmazsın'],
        twin:['İKİZ HALKA', 'İki halka, ters yön: birini seç'], ast:['ASTEROİT', 'Uçarken yolunu keser, arasından geç'], laser:['LAZER KAPISI', 'Müziğin ritmiyle yanıp söner']},
     M:{alien:['UZAYLI YARIŞI', 'Uzaylıdan önce ÇIKIŞ\'a ulaş', 'YARIŞ'], chase:['KOVALAMACA', 'Alttan yükselen Kara Delik dalgasından kaç', 'KAÇIŞ'], ghost:['HAYALET YARIŞI', 'Kendi en iyi koşunun hayaletini geç', 'HAYALET'],
@@ -305,7 +305,8 @@ const STR = {
     reward:'Reward: {0} ★ + 1 Crystal', yourRec:' · your record {0}s', start:'START',
     noShield:'No shields: Shop → Booster Pack', shieldReady:'Shield ready: forgives one mistake', noSlow:'No Slow Time: Shop → Booster Pack',
     assist:'HELP', assistOn:'Help on: tap when the needle is green', assistOff:'Help off', aPerfect:'LOCKED', aCatch:'CATCH', aMiss:'MISS', aBlock:'BLOCKED',
-    W:['NEON NEBULA', 'ICE BELT', 'FIRE NEBULA', 'BROKEN ORBITS'],
+    W:['NEON NEBULA', 'ICE BELT', 'FIRE NEBULA', 'BROKEN ORBITS', 'AURORA SEA'],
+    allDone:'ALL LEVELS DONE · 100', soon:'Congratulations! New worlds are coming in an update.', testOn:'Test mode on: all levels unlocked', testOff:'Test mode off: levels unlock in order', locked:'Finish level {0} first',
     T:{ice:['ICE PLANET', 'Spin speed keeps changing'], fire:['FIRE PLANET', 'Shrinks while you wait, be quick'], broken:['BROKEN RING', 'Hit the gap and you won\'t be caught'],
        twin:['TWIN RINGS', 'Two rings, opposite spins: pick one'], ast:['ASTEROID', 'Crosses your path, fly between'], laser:['LASER GATE', 'Blinks to the beat of the music']},
     M:{alien:['ALIEN RACE', 'Reach the EXIT before the alien', 'RACE'], chase:['CHASE', 'Escape the rising black hole wave', 'CHASE'], ghost:['GHOST RACE', 'Beat the ghost of your best run', 'GHOST'],
@@ -337,20 +338,24 @@ const WORLDS = [
   {hue:205, fx:'snow',   key:2,  bias:'ice',    shift:6,  g2:35},
   {hue:8,   fx:'ember',  key:-3, bias:'fire',   shift:-7, g2:-30},
   {hue:285, fx:'debris', key:5,  bias:'broken', shift:8,  g2:45},
+  {hue:165, fx:'aurora', key:7,  bias:'twin',   shift:8,  g2:-45},
 ];
-const wIndex = n => Math.floor((n - 1) / 5) % WORLDS.length;
+const LPW = 20, MAXL = 100;                              // dünya başına bölüm · toplam bölüm (güncellemeyle artar)
+const wIndex = n => Math.min(WORLDS.length - 1, Math.floor((n - 1) / LPW));
 const worldOf = n => WORLDS[wIndex(n)];
 const wName = n => D().W[wIndex(n)];
 const tName = k => D().T[k][0], tSub = k => D().T[k][1];
-const INTRO = {2:'ice', 3:'fire', 4:'broken', 6:'twin', 7:'ast', 9:'laser'};
+const INTRO = {4:'ice', 8:'fire', 14:'broken', 22:'twin', 27:'ast', 43:'laser'};
+const FROM = {ice:4, fire:8, broken:14, twin:22, ast:27, laser:43};   // her öğenin ilk geldiği bölüm
 const MREWARD = {alien:20, chase:25, ghost:30, stars:25, meteor:25, dark:30};
 const HUNT = {need:8, limit:45};                        // Yıldız Avı: hedef yıldız, süre (sn)
 const mName = k => D().M[k][0], mDesc = k => D().M[k][1];
 const SAVE_KEY = 'orbitChord.v1';
 const save = {stars:0, owned:['neon'], skin:'neon', level:1, sound:true, shield:1, slow:1, crystals:0,
   noAds:false, starter:false, planets:[], lastCollect:Date.now(), races:0, tutorial:true, ghost:null,
-  done:{}, testAll:true, lang:null, assist:true, daily:null};
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.assign(save, s); } catch(e) {}
+  done:{}, testAll:false, lang:null, assist:true, daily:null, v:2};
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) { Object.assign(save, s); if (!s.v) { save.testAll = false; save.v = 2; } } } catch(e) {}
+save.level = Math.min(save.level, MAXL);
 lang = save.lang || ((navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en');
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {} }
 const skin = () => SKINS.find(s => s.id === save.skin) || SKINS[0];
@@ -488,10 +493,10 @@ function makeLV(side, forced, at){
   let n = at || save.level, kind = forced || kindOf(n);
   if (kind === 'ghost') n = 8;                                   // hayalet hep aynı haritada: süreler karşılaştırılabilsin
   const easy = n === 1 && kind === 'normal';
-  const diff = easy ? 0 : Math.max(0, Math.min(1, (n - 2) / 14 + WAVE[(n - 1) % 5]));
+  const diff = easy ? 0 : Math.max(0, Math.min(1, (n - 2) / 95 + WAVE[(n - 1) % 5] * .6));
   return {n, kind, side:!!side, easy, diff, hasBoss:kind === 'normal' && !easy,
     seed: kind === 'ghost' ? 4242 : side ? n * 131 + save.races * 977 + 7 : n * 7919 + 13,
-    perfect: easy ? .45 : n === 2 ? .36 : .28, t:0};
+    perfect: easy ? .45 : n <= 5 ? .36 : n <= 20 ? .32 : .28, t:0};
 }
 const bossFlip = () => LV.easy ? 9999 : (1 + Math.random() * 1.6) * Math.max(.5, 1 - (LV.n - 1) * .04);
 
@@ -501,7 +506,7 @@ const bossFlip = () => LV.easy ? 9999 : (1 + Math.random() * 1.6) * Math.max(.5,
 function buildLevel(){
   const rnd = mulberry32(LV.seed), {easy, diff, n, kind} = LV, wd = worldOf(n);
   const total = easy ? 7 : kind === 'alien' ? 10 : kind === 'ghost' || kind === 'dark' ? 11 : 12; lastSlot = total - 1;
-  const avail = []; if (n >= 2) avail.push('ice'); if (n >= 3) avail.push('fire'); if (n >= 4) avail.push('broken'); if (n >= 6) avail.push('twin');
+  const avail = ['ice', 'fire', 'broken', 'twin'].filter(k => n >= FROM[k]);
   const intro = kind === 'normal' ? INTRO[n] : null;
   rings = []; starsArr = []; obs = [];
   let y = 0, prevR = 0, prevType = 'normal';
@@ -542,11 +547,11 @@ function buildLevel(){
         starsArr.push({x:sx, y:sy, got:false, b:rnd() * 6}); placed++;
       } } }
   // Engeller: halkaların ARASINDAKİ boşlukta (yörüngenin üstünde asla), 7. bölümden sonra
-  if ((kind === 'normal' && n >= 7) || kind === 'chase') for (let s = 2; s < total - 2; s++) {
-    const force = (intro === 'ast' || intro === 'laser') && s === 4 ? intro : null;
-    if (!force && rnd() > .12 + diff * .2) continue;
+  if ((kind === 'normal' || kind === 'chase') && n >= FROM.ast) for (let s = 2; s < total - 2; s++) {
+    const force = (intro === 'ast' || intro === 'laser') && s === 4 ? intro : null;      // tanıtım bölümünde tek engel
+    if (!force && rnd() > .1 + diff * .18) continue;
     const a = cen(s), b = cen(s + 1), my = ((a.y - a.r) + (b.y + b.r)) / 2;      // iki halkanın kenarları arasının tam ortası
-    const type = force || (n >= 9 && rnd() < (n >= 12 ? .4 : .2) ? 'laser' : 'ast');
+    const type = force || (n >= FROM.laser && rnd() < (n >= 61 ? .35 : .2) ? 'laser' : 'ast');
     if (type === 'ast') obs.push({type, x:rnd() * W, y:my + (rnd() - .5) * 16, r:14 + rnd() * 7, vx:(rnd() < .5 ? -1 : 1) * (70 + diff * 50), rot:0});
     else obs.push({type, y:my, off:rnd() * 4});
   }
@@ -568,7 +573,7 @@ function begin(lv){
   if (LV.kind !== 'normal') banners.push({t:0, title:mName(LV.kind), sub:mDesc(LV.kind) +
     (LV.kind === 'ghost' ? (save.ghost ? L('ghostRec', save.ghost.time.toFixed(1)) : L('ghostFirst')) : '')});
   else {
-    if ((LV.n - 1) % 5 === 0) banners.push({t:0, title:L('world', wIndex(LV.n) + 1, wName(LV.n)), sub:LV.easy ? L('l1sub') : ''});
+    if ((LV.n - 1) % LPW === 0) banners.push({t:0, title:L('world', wIndex(LV.n) + 1, wName(LV.n)), sub:LV.easy ? L('l1sub') : ''});
     if (INTRO[LV.n]) banners.push({t:0, title:L('newT', tName(INTRO[LV.n])), sub:tSub(INTRO[LV.n])});
     if (!banners.length) banners.push({t:0, title:L('level', LV.n), sub:wName(LV.n)});
   }
@@ -644,7 +649,7 @@ function levelComplete(){
   state = 'done'; Music.stop(); sfx.win(); flash = .8; shake = 12; burst(core.x, core.y, 170, 60, 450);
   let info, extra = '', title, next = L('next');
   const first = !LV.side && !save.done[LV.n];
-  if (!LV.side) { save.done[LV.n] = 1; save.level = Math.max(save.level, LV.n + 1); }     // ilerleme: en ileri bölüm
+  if (!LV.side) { save.done[LV.n] = 1; save.level = Math.min(MAXL, Math.max(save.level, LV.n + 1)); }     // ilerleme: en ileri bölüm
   if (LV.kind === 'normal') { dInc('levels'); if (LV.hasBoss) dInc('boss'); } else dInc('mission');
   if (LV.kind !== 'normal') {
     addStars(MREWARD[LV.kind]); save.crystals++;
@@ -655,16 +660,18 @@ function levelComplete(){
       save.ghost = {time:t, path:rec};
     } else extra = L('cryTip');
     if (LV.side) { save.races++; next = L('homeBtn'); }
+    if (!LV.side && LV.n === MAXL) { extra = L('soon'); next = L('homeBtn'); }
     info = L('infoMis', levelStars);
   } else {
     addStars(5); title = L('lvDone', LV.n);
-    if (LV.hasBoss && first) {                         // gezegen sadece bir bölüm İLK kez bitince doğar
+    if (LV.hasBoss && first && LV.n % 5 === 4) {       // her 5'lik bloğun son Kara Deliği, İLK kez yenilince gezegen olur (dünya başına 4)
       const wd = worldOf(LV.n);
       save.planets.push({lvl:LV.n, hue:(wd.hue + (LV.n * 37) % 60 - 30 + 360) % 360, size:13 + (LV.n % 3) * 3, ring:0, moon:0, atmo:0, crystal:0});
       if (save.planets.length === 1) save.lastCollect = Date.now();
       extra = L('planetNew');
-    } else extra = LV.hasBoss ? L('bhBeat') : L('bhNext');
+    } else extra = LV.n === MAXL ? L('soon') : LV.hasBoss ? L('bhBeat') : L('bhNext');
     info = `+${levelStars} ★`;
+    if (LV.n === MAXL) next = L('homeBtn');
   }
   doneBonus = levelStars; persist();
   setTimeout(() => {
@@ -685,19 +692,19 @@ function ringHue(R){
   return R.type === 'ice' ? 195 : R.type === 'fire' ? 20 : R.type === 'twin' ? 275 : R.type === 'boss' ? 320 : R.type === 'portal' ? 170 : (hue + R.slot * 32) % 360;
 }
 const comboLvl = () => Math.min(combo, 10);
-const laserOn = o => { const b = 60 / bpm(); return ((time + o.off) % (3 * b)) < b; };      // 3 vuruşta 1 vuruş açık
-const laserWarn = o => { const b = 60 / bpm(), ph = (time + o.off) % (3 * b); return ph > b * 2.4; };
+const laserOn = o => { const b = 60 / bpm(); return ((time + o.off) % (4 * b)) < b; };      // 4 vuruşta 1 vuruş açık
+const laserWarn = o => { const b = 60 / bpm(), ph = (time + o.off) % (4 * b); return ph > b * 3.3; };
 /* Teğet doğrusunu ileriye doğru izler: hangi halkaya, ortasına ne kadar yakın girer, yolda engel var mı?
    p: ibre konumu (0 kötü → 1 tam orta) · cls: perfect | catch | miss */
 function aimNow(ts){
   const R0 = rings[core.ring], sg = Math.sign(R0.w), ux = -Math.sin(core.ang) * sg, uy = Math.cos(core.ang) * sg;
   let best = null;
   for (const T of rings) {
-    if (T.slot <= curSlot || T.slot > curSlot + 3 || T.faded) continue;
+    if (T.slot <= curSlot || T.slot > curSlot + 4 || T.faded) continue;
     const dx = T.x - core.x, dy = T.y - core.y, al = dx * ux + dy * uy, pe = Math.abs(dx * uy - dy * ux);
     if (al <= 0 || pe >= T.r) continue;
     const t = al - Math.sqrt(T.r * T.r - pe * pe);                      // halkaya giriş mesafesi (px)
-    if (t > FLY * 1.45) continue;
+    if (t > FLY * 2.1) continue;
     if (!best || t < best.t) best = {T, t, pe};
   }
   // en yakın hedefe göre ibre konumu (ıskalasa bile ne kadar yakın olduğunu gösterir)
@@ -714,7 +721,7 @@ function aimNow(ts){
   }
   for (const o of obs) {
     if (o.type === 'laser' && uy !== 0) { const d = (o.y - core.y) / uy;
-      if (d > 0 && d < t) { const b = 60 / bpm(); if (((time + d / FLY + o.off) % (3 * b)) < b) return {p:.15, cls:'miss', T, block:true, ...at(d)}; } }
+      if (d > 0 && d < t) { const b = 60 / bpm(); if (((time + d / FLY + o.off) % (4 * b)) < b) return {p:.15, cls:'miss', T, block:true, ...at(d)}; } }
     if (o.type === 'ast' || o.type === 'met') for (let d = 0; d <= t; d += 12) {
       const q = (d / FLY) * (ts || 1), ax = o.x + o.vx * q, ay = o.y + (o.vy || 0) * q; if (Math.hypot(core.x + ux * d - ax, core.y + uy * d - ay) < o.r + 8) return {p:.15, cls:'miss', T, block:true, ...at(d)}; }
   }
@@ -767,7 +774,7 @@ function update(dt){
       const px = core.x, py = core.y; core.x += core.vx * sdt; core.y += core.vy * sdt;
       for (const s of starsArr) if (!s.got && Math.hypot(core.x - s.x, core.y - s.y) < 28) { s.got = true; addStars(1); LV.got++; sfx.star(); popup('+1★', s.x, s.y - 20, 48, 22); burst(s.x, s.y, 48, 10, 160); }
       for (let i = 0; i < rings.length; i++) {
-        const R = rings[i]; if (R.slot <= curSlot || R.slot > curSlot + 3 || R.faded) continue;
+        const R = rings[i]; if (R.slot <= curSlot || R.slot > curSlot + 4 || R.faded) continue;
         const d0 = Math.hypot(px - R.x, py - R.y), d1 = Math.hypot(core.x - R.x, core.y - R.y);
         if (d0 > R.r && d1 <= R.r) {
           if (R.type === 'broken' && Math.abs(angDiff(Math.atan2(core.y - R.y, core.x - R.x), R.gap)) < .62) {
@@ -782,7 +789,7 @@ function update(dt){
         if (o.type === 'laser' && laserOn(o) && (py - o.y) * (core.y - o.y) <= 0) { die('laser'); break; }
       }
     }
-    if (core.mode === 'fly') { const sy = core.y - cam.y; if (core.x < -40 || core.x > W + 40 || sy > H + 60 || sy < -260 || core.fly > 1.5) die(); }
+    if (core.mode === 'fly') { const sy = core.y - cam.y; if (core.x < -40 || core.x > W + 40 || sy > H + 60 || core.fly > 2.2) die(); }
   }
 
   // Görevler
@@ -825,7 +832,7 @@ function update(dt){
 
   let ty = rings[core.ring].y - H * (LV.kind === 'chase' ? .5 : .66);
   if (core.mode === 'fly') ty = Math.min(ty, core.y - H * .42);
-  cam.y += (ty - cam.y) * Math.min(1, dt * 5);
+  cam.y += (ty - cam.y) * Math.min(1, dt * (core.mode === 'fly' ? 9 : 5));   // uçarken kamera daha hızlı takip eder
   updateFx(dt);
 }
 function updateFx(dt){
@@ -858,6 +865,11 @@ function drawBackground(){
       ctx.globalAlpha = .55; ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.arc(x, y, d.s, 0, 6.2832); ctx.fill(); }
     else if (fx === 'ember') { const y = ((d.y - time * 60 * d.v - cam.y * .3) % sp2 + sp2) % sp2 - 30, x = d.x + Math.sin(time * 2 + d.p) * 8;
       ctx.globalAlpha = .5 + .4 * Math.sin(time * 6 + d.p); ctx.fillStyle = '#ff8a3a'; ctx.fillRect(x, y, d.s, d.s); }
+    else if (fx === 'aurora') { if (d !== fxDots[0]) continue;     // kuzey ışıkları: 3 dalgalı ışık şeridi
+      for (let k = 0; k < 3; k++) { ctx.globalAlpha = .11; ctx.strokeStyle = `hsl(${140 + k * 35},100%,60%)`; ctx.lineWidth = 46 - k * 10; ctx.beginPath();
+        const base = ((H * (.22 + k * .22) - cam.y * .05 * (k + 1)) % (H + 200) + H + 200) % (H + 200) - 100;
+        for (let x = -20; x <= W + 20; x += 20) ctx.lineTo(x, base + Math.sin(x * .012 + time * .6 + k * 2) * 38 + Math.sin(x * .031 - time * .4) * 12);
+        ctx.stroke(); } }
     else { const y = ((d.y + time * 12 * d.v - cam.y * .3) % sp2 + sp2) % sp2 - 30, x = (d.x + time * 8 * d.v) % W;
       ctx.globalAlpha = .4; ctx.fillStyle = '#b9a6d9'; ctx.save(); ctx.translate(x, y); ctx.rotate(time * d.v + d.p); ctx.fillRect(-d.s * 1.6, -d.s * .6, d.s * 3.2, d.s * 1.2); ctx.restore(); }
   }
@@ -1110,8 +1122,9 @@ function drawAim(){
 
 /* ---------- Galaksi görünümü ---------- */
 const GC = () => ({x:W / 2, y:H * .4});
-function planetPos(k, n){
-  const c = GC(), gap = n > 1 ? Math.min(32, 175 / (n - 1)) : 0, rad = 80 + k * gap, a = k * 1.7 + time * (.3 / (1 + k * .25));
+function planetPos(k){                                  // her dünya bir yörünge, her yörüngede en fazla 4 gezegen
+  const p = save.planets[k], wi = wIndex(p.lvl), j = Math.floor(((p.lvl - 1) % LPW) / 5), c = GC(), rad = 72 + wi * 42;
+  const a = wi * 1.3 + j * Math.PI / 2 + ((p.lvl - 1) % 5) * .3 + time * (.32 / (1 + wi * .35));
   return {x:c.x + Math.cos(a) * rad, y:c.y + Math.sin(a) * rad * .62, rad};
 }
 function drawGalaxy(){
@@ -1120,9 +1133,9 @@ function drawGalaxy(){
   drawGlow(40, 100, 60, c.x, c.y, 150, .85); drawGlow(300, 90, 55, c.x, c.y, 340, .22);
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(c.x, c.y, 28, 0, 6.2832); ctx.fill();
-  P.forEach((p, k) => { const q = planetPos(k, P.length); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, q.rad, q.rad * .62, 0, 0, 6.2832); ctx.stroke(); });
+  for (let wi = 0; wi < WORLDS.length; wi++) { const rad = 72 + wi * 42; ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * .62, 0, 0, 6.2832); ctx.stroke(); }
   P.forEach((p, k) => {
-    const q = planetPos(k, P.length), r = p.size * 1.35;
+    const q = planetPos(k), r = p.size * 1.35;
     if (p.atmo) { ctx.globalCompositeOperation = 'lighter'; drawGlow(p.hue, 90, 60, q.x, q.y, r * 2.4, .6); ctx.globalCompositeOperation = 'source-over'; }
     const g = ctx.createRadialGradient(q.x - r * .4, q.y - r * .4, r * .2, q.x, q.y, r);
     g.addColorStop(0, `hsl(${p.hue},80%,72%)`); g.addColorStop(1, `hsl(${p.hue},70%,28%)`);
@@ -1278,29 +1291,31 @@ $('misList').addEventListener('click', e => {
 
 /* ---------- Bölümler ekranı ----------
    Test modu açıkken bütün bölümler oynanır; kapalıyken sadece ulaşılan bölüme kadar. */
-const LV_SHOW = 40;
-const WCOL = ['#c59bff', '#7fd3ff', '#ff8a5a', '#e08cff'];
+const WCOL = ['#c59bff', '#7fd3ff', '#ff8a5a', '#e08cff', '#6dffc8'];
 const unlocked = n => save.testAll || n <= save.level;
 function renderLevels(){
-  $('bTest').classList.toggle('on', save.testAll);
   let html = '';
-  for (let start = 1; start <= LV_SHOW; start += 5) {
-    const wi = wIndex(start), round = Math.floor((start - 1) / 20) + 1;
-    html += `<div class="wsec"><h3 style="color:${WCOL[wi]}">${L('world', wi + 1, D().W[wi])}${round > 1 ? `<small>${L('lvRound', round)}</small>` : ''}</h3><div class="lgrid">`;
-    for (let n = start; n < start + 5; n++) {
+  for (let start = 1; start <= MAXL; start += LPW) {
+    const wi = wIndex(start), doneN = Array.from({length:LPW}, (_, i) => save.done[start + i] ? 1 : 0).reduce((a, b) => a + b, 0);
+    html += `<div class="wsec"><h3 style="color:${WCOL[wi]}">${L('world', wi + 1, D().W[wi])}<small>${doneN}/${LPW}</small></h3><div class="lgrid">`;
+    for (let n = start; n < start + LPW; n++) {
       const k = kindOf(n), cls = ['lv', save.done[n] ? 'done' : '', n === save.level ? 'cur' : '', unlocked(n) ? '' : 'locked'].join(' ');
       html += `<button class="${cls}" style="--c:${WCOL[wi]}" data-n="${n}">${n}${k !== 'normal' ? `<small>${D().M[k][2]}</small>` : INTRO[n] ? `<small>${tName(INTRO[n]).split(' ')[0]}</small>` : ''}</button>`;
     }
     html += '</div></div>';
   }
   $('lvList').innerHTML = html;
+  const cur = $('lvList').querySelector('.lv.cur'); if (cur) cur.scrollIntoView({block:'center'});
 }
 $('lvList').addEventListener('click', e => {
   const b = e.target.closest('button[data-n]'); if (!b) return; const n = +b.dataset.n;
-  if (!unlocked(n)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; }
+  if (!unlocked(n)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); toast(L('locked', save.level)); return; }
   begin(makeLV(false, null, n));
 });
-$('bTest').onclick = () => { save.testAll = !save.testAll; persist(); renderLevels(); };
+// Gizli test modu: BÖLÜMLER başlığına art arda 7 kez dokununca bütün bölümler açılır / kapanır
+let testTaps = 0, testTimer = 0;
+$('lvTitle').addEventListener('click', () => { clearTimeout(testTimer); testTimer = setTimeout(() => testTaps = 0, 1500);
+  if (++testTaps >= 7) { testTaps = 0; save.testAll = !save.testAll; persist(); toast(L(save.testAll ? 'testOn' : 'testOff')); renderLevels(); } });
 
 /* =========================================================
    12) ARAYÜZ
@@ -1347,7 +1362,7 @@ $('bSlow').onclick = () => {
 function refreshHome(){
   const n = save.level;
   $('hStars').textContent = `★ ${save.stars}`;
-  $('bPlay').textContent = L(kindOf(n) !== 'normal' ? 'playMis' : 'play', n);
+  $('bPlay').textContent = save.done[MAXL] ? L('allDone') : L(kindOf(n) !== 'normal' ? 'playMis' : 'play', n);
   $('hWorld').textContent = L('tag', wName(n));
   $('bSound').textContent = save.sound ? L('soundOn') : L('soundOff');
   const pd = pending(), b = $('galBadge'); b.hidden = !pd; b.textContent = '+' + pd;
@@ -1374,7 +1389,7 @@ $('bLang').onclick = () => { lang = lang === 'tr' ? 'en' : 'tr'; save.lang = lan
 $('bRetry').onclick = () => begin(makeLV(LV.side, LV.kind === 'normal' || !LV.side ? null : LV.kind, LV.side ? null : LV.n));
 $('bCont').onclick = () => Ads.showRewarded(revive);
 $('bNext').onclick = () => {
-  if (LV.side) return toHome();
+  if (LV.side || LV.n >= MAXL) return toHome();
   const n = LV.n, go = () => begin(makeLV(false, null, n + 1));
   if (LV.kind === 'normal' && n >= 3 && (n - 3) % 2 === 0) Ads.showInterstitial(go); else go();   // 3. bölümden sonra her 2 bölümde bir
 };
@@ -1385,7 +1400,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (state === 'galaxy') {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    let best = -1, bd = 50; save.planets.forEach((p, k) => { const q = planetPos(k, save.planets.length), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = k; } });
+    let best = -1, bd = 50; save.planets.forEach((p, k) => { const q = planetPos(k), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = k; } });
     if (best >= 0) { selPlanet = best; renderGalaxy(); } return;
   }
   tap();
