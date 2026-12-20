@@ -1,7 +1,7 @@
 /* Orbit Chord — service worker
    Oyun bir kez açıldıktan sonra internet olmadan da açılsın diye dosyaları telefona kaydeder.
    Oyunu güncelleyince VERSION değerini bir artır (v1 → v2); telefonlar yeni sürümü indirir. */
-const VERSION = 'orbit-chord-v4';
+const VERSION = 'orbit-chord-v5';
 const FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 // Kurulum: dosyaları önbelleğe al

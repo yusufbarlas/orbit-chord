@@ -507,7 +507,7 @@ function makeLV(side, forced, at){
     seed: kind === 'ghost' ? 4242 : side ? n * 131 + save.races * 977 + 7 : n * 7919 + 13,
     perfect: easy ? .45 : n <= 5 ? .36 : n <= 20 ? .32 : .28, t:0};
 }
-const bossFlip = () => LV.easy ? 9999 : (1 + Math.random() * 1.6) * Math.max(.5, 1 - (LV.n - 1) * .04);
+const bossFlip = () => LV.easy ? 9999 : (2.4 + Math.random() * 1.8) * Math.max(.75, 1 - (LV.n - 1) * .004);   // yön en az ~2 sn'de bir değişir
 
 /* Slot = bir yörünge sırası.
    1. bölüm: 0-5 · 6 ÇIKIŞ. Normal: 0-9 · 10 KARA DELİK · 11 ÇIKIŞ.
@@ -529,13 +529,13 @@ function buildLevel(){
       if (type === 'broken' && prevType === 'fire') type = 'normal';       // ateş + kırık art arda gelmesin
     }
     prevType = type;
-    let r = portal ? 46 : boss ? 104 : s === 0 ? (easy ? 104 : 92) : easy ? 92 + rnd() * 14 : (98 - diff * 16) * (.85 + rnd() * .3);
+    let r = portal ? (LV.hasBoss ? 80 : 46) : boss ? 104 : s === 0 ? (easy ? 104 : 92) : easy ? 92 + rnd() * 14 : (98 - diff * 16) * (.85 + rnd() * .3);
     if (type === 'twin') r = 56 + rnd() * 8;
-    if (s > 0) y -= prevR + r + (portal ? 110 : easy ? 55 + rnd() * 25 : 72 + rnd() * (46 + diff * 30));
+    if (s > 0) y -= prevR + r + (portal ? (LV.hasBoss ? 70 : 110) : easy ? 55 + rnd() * 25 : 72 + rnd() * (46 + diff * 30));
     // Hız çeşitliliği: her çark yavaş / orta / hızlı sınıfından birini alır; zorluk arttıkça hızlı çark ihtimali artar
     const pFast = easy ? 0 : .08 + diff * .17, pSlow = easy ? .5 : .4 - diff * .1, roll = rnd();
     const pace = boss || portal ? 1 : roll < pSlow ? .62 + rnd() * .1 : roll < pSlow + pFast ? 1.15 + rnd() * .1 : .9 + rnd() * .12;
-    const lin = (easy ? 105 : 110 + diff * 45) * pace * (boss ? 1.05 : 1);   // çizgisel hız (px/sn)
+    const lin = (easy ? 105 : 110 + diff * 45) * pace * (boss ? 1.3 : 1);   // çizgisel hız (px/sn)
     const dir = rnd() < .5 ? -1 : 1;
     const mk = (x, d) => ({x, y, r, baseR:r, w:portal ? 1.2 : d * lin / r, baseW:portal ? 1.2 : d * lin / r, type, slot:s,
       phase:rnd() * 6.28, flipT:bossFlip(), rot:rnd() * 6.28, pulse:0, passed:false, gap:rnd() * 6.28});
@@ -755,7 +755,8 @@ function update(dt){
     if (R.type === 'broken') R.gap -= R.w * .6 * rdt;
     if (R.type === 'boss') {
       const s = .5 + .5 * Math.sin(time * 1.9 + R.phase);
-      R.r = R.baseR * (.7 + .3 * s);
+      R.r = R.baseR * (.8 + .2 * s);
+      if (state === 'play' && core.mode === 'orbit' && core.ring === i) { R.stay = (R.stay || 0) + dt; if (R.stay > 3.2) R.flipT = 99; }   // 3 sn'den sonra yön sabitlenir: kara delikte sonsuza kadar kalınmaz
       R.flipT -= rdt;
       if (R.flipT <= 0) { R.w = -R.w; R.flipT = bossFlip();
         if (state === 'play' && core.mode === 'orbit' && core.ring === i) { shake = Math.max(shake, 8); sfx.flip(); popup(L('flip'), R.x, R.y, 0, 26); } }
