@@ -363,6 +363,9 @@ const save = {stars:0, owned:['neon'], skin:'neon', level:1, sound:true, shield:
   noAds:false, starter:false, planets:[], lastCollect:Date.now(), races:0, tutorial:true, ghost:null,
   done:{}, testAll:false, lang:null, assist:true, daily:null, v:2};
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) { Object.assign(save, s); if (!s.v) { save.testAll = false; save.v = 2; } } } catch(e) {}
+// İnceleme bağlantısı: adresin sonuna ?review=1 eklenirse bütün bölümler açılır ve oynananlar kayda geçmez (yayıncı / test için)
+const REVIEW = /[?&]review=1(&|$)/.test(location.search);
+const testing = () => REVIEW || save.testAll;
 save.planets.forEach(p => { if (!p.t) p.t = save.lastCollect || Date.now(); });
 save.level = Math.min(save.level, MAXL);
 lang = save.lang || ((navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en');
@@ -657,8 +660,8 @@ function revive(){
 function levelComplete(){
   state = 'done'; Music.stop(); sfx.win(); flash = .8; shake = 12; burst(core.x, core.y, 170, 60, 450);
   let info, extra = '', title, next = L('next');
-  const first = !LV.side && !save.testAll && !save.done[LV.n];     // test modunda oynananlar ilerlemeye / gezegene sayılmaz
-  if (!LV.side && !save.testAll) { save.done[LV.n] = 1; save.level = Math.min(MAXL, Math.max(save.level, LV.n + 1)); }     // ilerleme: en ileri bölüm
+  const first = !LV.side && !testing() && !save.done[LV.n];     // test modunda oynananlar ilerlemeye / gezegene sayılmaz
+  if (!LV.side && !testing()) { save.done[LV.n] = 1; save.level = Math.min(MAXL, Math.max(save.level, LV.n + 1)); }     // ilerleme: en ileri bölüm
   if (LV.kind === 'normal') { dInc('levels'); if (LV.hasBoss) dInc('boss'); } else dInc('mission');
   if (LV.kind !== 'normal') {
     addStars(MREWARD[LV.kind]); save.crystals++;
@@ -1351,7 +1354,7 @@ $('misList').addEventListener('click', e => {
 /* ---------- Bölümler ekranı ----------
    Test modu açıkken bütün bölümler oynanır; kapalıyken sadece ulaşılan bölüme kadar. */
 const WCOL = ['#c59bff', '#7fd3ff', '#ff8a5a', '#e08cff', '#6dffc8'];
-const unlocked = n => save.testAll || n <= save.level;
+const unlocked = n => testing() || n <= save.level;
 function renderLevels(){
   let html = '';
   for (let start = 1; start <= MAXL; start += LPW) {
@@ -1364,7 +1367,7 @@ function renderLevels(){
     html += '</div></div>';
   }
   $('lvList').innerHTML = html;
-  $('bReset').style.display = save.testAll ? '' : 'none'; $('bReset').textContent = L('reset');
+  $('bReset').style.display = testing() ? '' : 'none'; $('bReset').textContent = L('reset');
   const cur = $('lvList').querySelector('.lv.cur'); if (cur) cur.scrollIntoView({block:'center'});
 }
 $('lvList').addEventListener('click', e => {
@@ -1475,6 +1478,7 @@ setInterval(() => { if (state === 'galaxy') renderGalaxy(); else if (state === '
 
 applyLang();
 toHome();
+if (REVIEW) setTimeout(() => toast(L('testOn')), 700);
 requestAnimationFrame(frame);
 // PWA: internetsiz açılış için önbellek (yalnızca https / GitHub Pages'te çalışır)
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
